@@ -25,7 +25,7 @@ A browser-based vertical-jump measurement, deficit-diagnosis and training tool f
 
 ## 🚀 Quick Start
 
-```bash
+
 # Clone the repository
 git clone https://github.com/lksmxer/apex.git
 cd apex
@@ -94,4 +94,4 @@ Norms are reference bands from published combine/benchmark data, not individual 
 
 Results are training guidance, not a medical or lab-grade assessment.
 
-</details> ```
+</details>
