@@ -5,6 +5,11 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: write       # Required to create a GitHub Release
+  id-token: write       # Required for SLSA build provenance
+  attestations: write   # Required to store the attestation
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -48,9 +53,26 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease
 
+      # 1. Upload the APK so it's downloadable from the Actions tab
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-release
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+      # 2. Generate the "Fancy" SLSA Security Attestation
+      - name: Generate SLSA Provenance
+        uses: actions/attest-build-provenance@v1
+        with:
+          subject-path: 'android/app/build/outputs/apk/release/app-release.apk'
+
+      # 3. Create the Release and attach the APK automatically
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create ${{ github.ref_name }} \
+            android/app/build/outputs/apk/release/app-release.apk \
+            --generate-notes \
+            --title "APEX ${{ github.ref_name }}"
