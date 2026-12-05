@@ -5,3 +5,9 @@ dist-ssr
 .DS_Store
 npm-debug.log*
 .vite
+
+# Android keystores (never commit signing keys)
+*.jks
+*.keystore
+keystore.txt
+*.jks
