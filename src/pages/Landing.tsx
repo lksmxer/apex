@@ -127,7 +127,7 @@ export default function Landing() {
 
       {/* Feature tab track + grid */}
       <section className="max-w-[1069px] mx-auto px-4 md:px-0">
-        <div className="mt-section">
+        <div className="mt-16 sm:mt-section">
           <SectionHeader
             eyebrow="The lab"
             title="Everything you need to jump higher."

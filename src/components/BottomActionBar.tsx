@@ -1,6 +1,8 @@
 // Sticky bottom action bar: title + subline left, ghost + outlined actions right.
 // Mobile (≤640px): stacks title above the buttons and hides the subline so nothing truncates.
 
+import { HelpCircle, Play } from 'lucide-react';
+
 interface BottomActionBarProps {
   title: string;
   subline?: string;
@@ -22,8 +24,8 @@ export default function BottomActionBar({
 }: BottomActionBarProps) {
   if (!show) return null;
   return (
-    <div className="fixed bottom-0 inset-x-0 z-40 bg-canvas border-t border-hairline-bar shadow-up-bar px-4 sm:px-8">
-      <div className="max-w-[1069px] mx-auto flex flex-col gap-2 py-3 sm:h-[112px] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-0">
+    <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-hairline-bar shadow-up-bar px-4 sm:px-8">
+      <div className="max-w-[1069px] mx-auto flex flex-col gap-3 py-3 sm:h-[112px] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-0">
         <div className="min-w-0">
           <p className="type-subtitle text-ink truncate">{title}</p>
           {subline ? (
@@ -35,8 +37,9 @@ export default function BottomActionBar({
             <button
               type="button"
               onClick={onGhost}
-              className="flex-1 sm:flex-none h-[48px] sm:h-[60px] px-4 sm:px-6 rounded-md type-button-link text-ink-subtle hover:text-ink transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-none h-[48px] sm:h-[60px] px-4 sm:px-6 rounded-md type-button-link text-ink-subtle hover:text-ink transition-colors whitespace-nowrap"
             >
+              <HelpCircle size={20} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
               {ghostLabel}
             </button>
           ) : null}
@@ -44,8 +47,9 @@ export default function BottomActionBar({
             <button
               type="button"
               onClick={onPrimary}
-              className="flex-1 sm:flex-none h-[48px] sm:h-[60px] px-4 sm:px-6 rounded-md type-button text-ink border border-ink hover:bg-ink hover:text-on-primary transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-none h-[48px] sm:h-[60px] px-4 sm:px-6 rounded-md type-button text-ink border border-ink hover:bg-ink hover:text-on-primary transition-colors whitespace-nowrap"
             >
+              <Play size={20} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
               {primaryLabel}
             </button>
           ) : null}
