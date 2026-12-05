@@ -1,78 +1,42 @@
 # APEX — Vertical Jump Lab
 
-Measure every jump. Find the deficit. Train the fix.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/lksmxer/apex/badge)](https://scorecard.dev/viewer/?uri=github.com/lksmxer/apex)
 
-A browser-based vertical-jump measurement, deficit-diagnosis and training tool for volleyball and
-basketball athletes — with a spike/arm-swing lab and a local-first gym tracker. Everything runs
-client-side: no account, no backend, no cloud.
+**Measure every jump. Find the deficit. Train the fix.**
 
-> **Design credit:** The visual language is an homage to Arc's farewell page. APEX is not affiliated
-> with The Browser Company. The `DESIGN.md` analysis file is reproduced verbatim under its own
-> `getdesign.md` license; see its `analyzedBy`, `source` and `license` lines.
+A browser-based vertical-jump measurement, deficit-diagnosis and training tool for volleyball and basketball athletes — with a spike/arm-swing lab and a local-first gym tracker. Everything runs client-side: no account, no backend, no cloud.
+
+> **Design credit:** The visual language is an homage to Arc's farewell page. APEX is not affiliated with The Browser Company.
 
 ---
 
-## Getting started
+## ✨ Features
+
+- **Eight Jump Tests** — CMJ, Abalakov, Squat Jump, Drop Jump, Single-Leg, Approach, Loaded, and Repeated Hops.
+- **Video Frame Marking** — Native `<video>` + `requestVideoFrameCallback`, ±1 / ±10 frame stepping, takeoff/landing markers, and live flight-time height calculation.
+- **Deficit Engine** — A rule-based, prioritized diagnosis (strength, elastic, reactive, asymmetry, approach, arm-swing, force, velocity, conditioning) with evidence and interventions.
+- **Program Generator** — 4/6/8-week training blocks built from the deficit profile, sport, position, experience, and equipment; sessions export directly to the gym tracker.
+- **Spike Lab** — Arm-swing recommendation, contact height, approach advantage, and a 0–100 technique score across six dimensions with drill prescriptions.
+- **Gym Tracker** — Exercise library (~40), set/reps/load/RPE logging, rest timer, PR detection, volume-by-category chart, weekly calendar, streak, and readiness check-in.
+- **Data Portability** — JSON export/import, CSV export (OpenGym-friendly columns), clear data, and demo seed.
+
+## 🚀 Quick Start
 
 ```bash
+# Clone the repository
+git clone https://github.com/lksmxer/apex.git
+cd apex
+
+# Install dependencies (Node 20+ recommended)
 npm install
-npm run dev        # local dev server
-npm run build      # type-check + production build
-npm run preview    # preview the production build
-npm run test       # run formula unit tests (Vitest)
-```
 
-Requires Node 18+ (Node 20 recommended for the deploy workflow).
+# Start the local dev server
+npm run dev
 
-## What's inside
+# Run formula unit tests (Vitest)
+npm run test
 
-- **Eight jump tests** — CMJ, Abalakov, Squat Jump, Drop Jump, Single-Leg, Approach, Loaded, Repeated Hops.
-- **Video frame marking** — native `<video>` + `requestVideoFrameCallback`, ±1 / ±10 frame stepping,
-  takeoff/landing markers, live flight-time height. Videos never leave the device.
-- **Manual entry** — flight time, jump height, or contact time directly.
-- **Deficit engine** — a rule-based, prioritized diagnosis (strength, elastic, reactive, asymmetry,
-  approach, arm-swing, force, velocity, conditioning) with evidence and interventions.
-- **Program generator** — 4/6/8-week blocks built from the deficit profile, sport, position,
-  experience and equipment; sessions export to the gym tracker.
-- **Spike Lab** — arm-swing recommendation, contact height, approach advantage, and a 0–100 technique
-  score across six dimensions with drill prescriptions.
-- **Gym tracker** — exercise library (~40), set/reps/load/RPE logging, rest timer, PR detection,
-  volume-by-category chart, weekly calendar, streak, readiness check-in.
-- **Data** — JSON export/import, CSV export (OpenGym-friendly columns), clear data, demo seed.
-
-## Formulas
-
-| Quantity | Formula |
-|---|---|
-| Jump height (m) | `h = g·t²/8` (flight-time method) |
-| RSI | `jump height (m) / ground contact time (s)` |
-| RSI-mod (CMJ) | `jump height (m) / time-to-takeoff (s)` |
-| SSC efficiency | `((CMJ − SJ) / SJ) × 100` |
-| Bilateral deficit index | `(1 − (L + R) / bilateral) × 100` |
-| Asymmetry | `|L − R| / max(L, R) × 100` |
-| Peak power (Sayers) | `60.7·JH(cm) + 45.3·mass(kg) − 2055` |
-| e1RM (Epley) | `weight × (1 + reps/30)` |
-| Loaded FV | linear regression of jump height vs added load; slope, F0 and a Pmax estimate |
-
-## Data privacy
-
-- All data lives in `localStorage`. No analytics, no tracking, no server.
-- Videos are **not** stored — only frame timestamps and computed metrics.
-- Export regularly; clearing site data deletes everything.
-
-## Deployment
-
-GitHub Pages is wired up in `.github/workflows/deploy.yml` (build + `actions/deploy-pages`). In the
-repo go to **Settings → Pages → Source: GitHub Actions**, then push to `main`.
-
-`vite.config.ts` sets `base: './'` and routing uses `HashRouter`, so the build works at
-`https://<user>.github.io/<repo>/` and on a custom domain without extra config.
-
-## Limitations
-
-- Flight-time jump height is an estimate and can overestimate when landing with flexed knees. Film at
-  ≥120 fps and land in the same extended position you took off from.
-- Loaded-jump force–velocity values are simplified estimates, not force-plate measurements.
-- Norms are reference bands from published combine/benchmark data, not individual medical assessment.
-- MediaPipe pose analysis is not wired in this build; the frame-marking path is self-contained.
-- Results are training guidance, not a medical or lab-grade assessment.
+# Build for production (Web + PWA)
+npm run build
