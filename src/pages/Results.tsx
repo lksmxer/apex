@@ -82,7 +82,7 @@ export default function Results() {
   const primaryDrills = drillsForDeficit(primary.id);
 
   return (
-    <div className="max-w-[1069px] mx-auto px-4 md:px-0 pb-[112px] pt-section">
+    <div className="max-w-[1069px] mx-auto px-4 md:px-0 pb-40 sm:pb-[112px] pt-section">
       <SectionHeader
         eyebrow={`${athlete.name} · ${athlete.sport}`}
         title="Your deficit report."

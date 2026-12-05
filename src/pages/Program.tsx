@@ -94,7 +94,7 @@ export default function Program() {
   );
 
   return (
-    <div className="max-w-[1069px] mx-auto px-4 md:px-0 pb-[112px] pt-section">
+    <div className="max-w-[1069px] mx-auto px-4 md:px-0 pb-40 sm:pb-[112px] pt-section">
       <SectionHeader
         eyebrow="Program"
         title="Train the fix."
