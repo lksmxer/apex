@@ -1,0 +1,56 @@
+// Sticky bottom action bar: title + subline left, ghost + outlined actions right.
+// Mobile (≤640px): stacks title above the buttons and hides the subline so nothing truncates.
+
+interface BottomActionBarProps {
+  title: string;
+  subline?: string;
+  ghostLabel?: string;
+  onGhost?: () => void;
+  primaryLabel?: string;
+  onPrimary?: () => void;
+  show?: boolean;
+}
+
+export default function BottomActionBar({
+  title,
+  subline,
+  ghostLabel,
+  onGhost,
+  primaryLabel,
+  onPrimary,
+  show = true,
+}: BottomActionBarProps) {
+  if (!show) return null;
+  return (
+    <div className="fixed bottom-0 inset-x-0 z-40 bg-canvas border-t border-hairline-bar shadow-up-bar px-4 sm:px-8">
+      <div className="max-w-[1069px] mx-auto flex flex-col gap-2 py-3 sm:h-[112px] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-0">
+        <div className="min-w-0">
+          <p className="type-subtitle text-ink truncate">{title}</p>
+          {subline ? (
+            <p className="type-body-sm text-ink-subtle truncate hidden sm:block">{subline}</p>
+          ) : null}
+        </div>
+        <div className="flex items-center gap-2 sm:shrink-0">
+          {ghostLabel && onGhost ? (
+            <button
+              type="button"
+              onClick={onGhost}
+              className="flex-1 sm:flex-none h-[48px] sm:h-[60px] px-4 sm:px-6 rounded-md type-button-link text-ink-subtle hover:text-ink transition-colors whitespace-nowrap"
+            >
+              {ghostLabel}
+            </button>
+          ) : null}
+          {primaryLabel && onPrimary ? (
+            <button
+              type="button"
+              onClick={onPrimary}
+              className="flex-1 sm:flex-none h-[48px] sm:h-[60px] px-4 sm:px-6 rounded-md type-button text-ink border border-ink hover:bg-ink hover:text-on-primary transition-colors whitespace-nowrap"
+            >
+              {primaryLabel}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

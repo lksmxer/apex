@@ -1,0 +1,17 @@
+{
+  "name": "APEX — Vertical Jump Lab",
+  "short_name": "APEX",
+  "description": "Measure every jump. Find the deficit. Train the fix.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0b0b0b",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

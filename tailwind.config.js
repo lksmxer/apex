@@ -1,0 +1,57 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        primary: 'var(--primary)',
+        'on-primary': 'var(--on-primary)',
+        'on-primary-muted': 'var(--on-primary-muted)',
+        smoke: 'var(--button-smoke)',
+        canvas: 'var(--canvas)',
+        track: 'var(--surface-track)',
+        toggle: 'var(--surface-toggle)',
+        hairline: 'var(--hairline)',
+        'hairline-bar': 'var(--hairline-bar)',
+        rail: 'var(--timeline-rail)',
+        'key-border': 'var(--key-border)',
+        ink: 'var(--ink)',
+        'ink-soft': 'var(--ink-soft)',
+        'ink-muted': 'var(--ink-muted)',
+        'ink-inactive': 'var(--ink-inactive)',
+        'ink-subtle': 'var(--ink-subtle)',
+        'ink-eyebrow': 'var(--ink-eyebrow)',
+      },
+      fontFamily: {
+        display: ['Newsreader', 'Source Serif 4', 'Georgia', 'serif'],
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        mono: ['DM Mono', 'ui-monospace', 'monospace'],
+        hand: ['Caveat', 'cursive'],
+      },
+      borderRadius: {
+        xs: '5px',
+        sm: '8px',
+        md: '12px',
+        xl: '32px',
+        pill: '60px',
+        full: '9999px',
+      },
+      spacing: {
+        xxs: '4px',
+        xs: '9px',
+        sm: '16px',
+        md: '24px',
+        lg: '32px',
+        xl: '72px',
+        xxl: '100px',
+        section: '116px',
+        'section-lg': '150px',
+      },
+      boxShadow: {
+        'up-bar': '0 -8px 28px rgba(0,0,0,0.06)',
+        'stuck': 'rgba(0,0,0,0.1) 0 8px 24px',
+      },
+    },
+  },
+  plugins: [],
+};
