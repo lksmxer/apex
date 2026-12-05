@@ -110,7 +110,7 @@ export default function Landing() {
   const feature = FEATURES.find((f) => f.id === active) ?? FEATURES[0];
 
   return (
-    <div className="pb-[112px]">
+    <div className="pb-40 sm:pb-[112px]">
       <HeroBand
         eyebrow="For everyone who jumps"
         title={

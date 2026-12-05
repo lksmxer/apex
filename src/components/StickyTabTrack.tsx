@@ -36,7 +36,7 @@ export default function StickyTabTrack({ options, active, onChange }: StickyTabT
   }, []);
 
   return (
-    <div ref={ref} className="sticky top-4 z-50">
+    <div ref={ref} className="sticky top-4 z-40">
       <div className="overflow-x-auto no-scrollbar">
         <div
           className={`mx-auto w-max flex items-center gap-1 h-[46px] rounded-full bg-track p-1 border border-black/[0.06] ${

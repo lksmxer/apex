@@ -24,7 +24,7 @@ export default function BottomActionBar({
 }: BottomActionBarProps) {
   if (!show) return null;
   return (
-    <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-hairline-bar shadow-up-bar px-4 sm:px-8 pb-[env(safe-area-inset-bottom)]">
+    <div className="fixed bottom-0 inset-x-0 z-50 bg-canvas border-t border-hairline-bar shadow-up-bar px-4 sm:px-8 pb-[env(safe-area-inset-bottom)]">
       <div className="max-w-[1069px] mx-auto flex flex-col gap-3 py-3 sm:min-h-[112px] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-0">
         <div className="min-w-0">
           <p className="type-subtitle text-ink truncate">{title}</p>
