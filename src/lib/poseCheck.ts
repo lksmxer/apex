@@ -165,8 +165,16 @@ export function summarisePose(
   let peakIdx = 0;
   for (let i = 1; i < rows.length; i++) if (rows[i].ratio > rows[peakIdx].ratio) peakIdx = i;
   const peak = rows[peakIdx];
+  // Backswing low: walk back from the peak to the deepest (latest) point of that swing only.
+  // Small jitter (under 0.12 torso) does not move the low point; flat rest before the swing keeps
+  // the latest low index; a previous, clearly higher swing (0.3 torso above the low) or 2.5 s back
+  // stops the walk, so pauses and other reps in the clip never stretch the swing time.
   let lowIdx = peakIdx;
-  for (let i = 0; i <= peakIdx; i++) if (rows[i].ratio < rows[lowIdx].ratio) lowIdx = i;
+  for (let i = peakIdx - 1; i >= 0; i--) {
+    if (rows[i].t < peak.t - 2.5) break;
+    if (rows[i].ratio < rows[lowIdx].ratio - 0.12) lowIdx = i;
+    else if (rows[i].ratio > rows[lowIdx].ratio + 0.3) break;
+  }
   const backswing = Math.max(0, -rows[lowIdx].ratio); // torso lengths the wrist dropped below shoulder level
   const swingTime = Math.max(0, peak.t - rows[lowIdx].t);
 
@@ -324,7 +332,7 @@ function seekTo(video: HTMLVideoElement, t: number): Promise<void> {
 export async function analysePoseVideo(
   url: string,
   view: PoseView,
-  opts: { heightCm?: number; handedness?: 'left' | 'right' },
+  opts: { heightCm?: number; handedness?: 'left' | 'right'; fromSec?: number; toSec?: number },
   onProgress?: (done: number, total: number) => void,
 ): Promise<PoseSummary> {
   const landmarker = await loadPoseLandmarker();
@@ -347,9 +355,11 @@ export async function analysePoseVideo(
     // Deterministic sampling: 10 frames a second, capped at 200 (20 s). Seeking plus one landmark
     // pass per sample is predictable on any device and keeps the timestamps exact.
     const fps = 10;
-    const total = Math.min(200, Math.max(1, Math.ceil(duration * fps)));
+    const from = Math.max(0, Math.min(opts.fromSec ?? 0, duration));
+    const to = Math.max(from + 0.1, Math.min(opts.toSec ?? duration, duration));
+    const total = Math.min(200, Math.max(1, Math.ceil((to - from) * fps)));
     for (let i = 0; i < total; i++) {
-      const t = Math.min(i / fps, Math.max(0, duration - 0.001));
+      const t = Math.min(from + i / fps, Math.max(0, duration - 0.001));
       await seekTo(video, t);
       try {
         lastPoseTs = Math.max(lastPoseTs + 1, Math.round(t * 1000));
@@ -359,7 +369,7 @@ export async function analysePoseVideo(
       } catch {
         /* skip a bad frame */
       }
-      onProgress?.(t, duration);
+      onProgress?.(t - from, to - from);
     }
 
     if (frames.length < 3) {

@@ -64,6 +64,17 @@ describe('summarisePose — side view', () => {
     expect(['partly', 'no']).toContain(s.hints['contact-high']);
   });
 
+  it('measures swing time only for the swing into the peak, ignoring a long pause before it', () => {
+    const rest = Array.from({ length: 10 }, (_, i) => frame(i * 0.5, 0.5)); // arm hanging for 4.5 s
+    const swing = [frame(5.0, 0.5), frame(5.2, 0.35), frame(5.4, 0.18), frame(5.6, 0.3)];
+    const s = summarisePose([...rest, ...swing], 'side-spike', { aspect: 1, handedness: 'right' });
+    const byLabel = Object.fromEntries(s.metrics.map((m) => [m.label, m.value]));
+    expect(byLabel['Swing time']).toBe('0.40 s');
+    expect(byLabel['Backswing depth']).toBe('0.50 torso');
+    expect(s.hints['arm-punch']).toBe('yes');
+    expect(s.hints['arm-back']).toBe('yes');
+  });
+
   it('estimates hand peak height when the athlete height is known', () => {
     const s = summarisePose(series, 'side-spike', { aspect: 1, handedness: 'right', heightCm: 190 });
     const peak = s.metrics.find((m) => m.label === 'Hand peak (estimated)');
