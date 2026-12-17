@@ -29,19 +29,30 @@ function ScrollToTop() {
   return null;
 }
 
+function Mark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" className="text-primary shrink-0">
+      <rect x="2" y="2.5" width="20" height="5.5" rx="2.75" fill="currentColor" />
+      <rect x="2" y="9.25" width="14" height="5.5" rx="2.75" fill="currentColor" />
+      <rect x="2" y="16" width="8" height="5.5" rx="2.75" fill="currentColor" />
+    </svg>
+  );
+}
+
 function AppHeader() {
   return (
-    <header className="sticky top-0 z-40 bg-canvas/90 backdrop-blur border-b border-hairline-bar">
-      <div className="max-w-[1069px] mx-auto px-4 h-[56px] flex items-center justify-between gap-4">
-        <NavLink to="/" className="type-body font-medium text-ink shrink-0">
-          APEX
+    <header className="sticky top-0 z-40 bg-canvas/95 backdrop-blur border-b border-hairline-bar">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-[60px] flex items-center justify-between gap-4">
+        <NavLink to="/" className="inline-flex items-center gap-2 shrink-0" aria-label="APEX home">
+          <Mark />
+          <span className="type-body font-medium text-ink tracking-[0.04em]">APEX</span>
         </NavLink>
-        <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+        <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar" aria-label="Main">
           <NavLink
             to="/athlete"
             className={({ isActive }) =>
-              `shrink-0 px-3 h-[38px] inline-flex items-center rounded-full type-tab ${
-                isActive ? 'bg-primary text-on-primary' : 'text-ink-inactive hover:text-ink-soft'
+              `shrink-0 px-3.5 h-[36px] inline-flex items-center rounded-full type-tab transition-colors ${
+                isActive ? 'bg-primary text-on-primary' : 'text-ink-inactive hover:text-ink'
               }`
             }
           >
@@ -52,8 +63,8 @@ function AppHeader() {
               key={n.to}
               to={n.to}
               className={({ isActive }) =>
-                `shrink-0 px-3 h-[38px] inline-flex items-center rounded-full type-tab ${
-                  isActive ? 'bg-primary text-on-primary' : 'text-ink-inactive hover:text-ink-soft'
+                `shrink-0 px-3.5 h-[36px] inline-flex items-center rounded-full type-tab transition-colors ${
+                  isActive ? 'bg-primary text-on-primary' : 'text-ink-inactive hover:text-ink'
                 }`
               }
             >

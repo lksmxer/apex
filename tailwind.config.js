@@ -23,9 +23,9 @@ export default {
         'ink-eyebrow': 'var(--ink-eyebrow)',
       },
       fontFamily: {
-        display: ['Newsreader', 'Source Serif 4', 'Georgia', 'serif'],
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['DM Mono', 'ui-monospace', 'monospace'],
+        display: ['Reddit Sans', 'system-ui', 'sans-serif'],
+        sans: ['Reddit Sans', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
         hand: ['Caveat', 'cursive'],
       },
       borderRadius: {
@@ -48,8 +48,8 @@ export default {
         'section-lg': '150px',
       },
       boxShadow: {
-        'up-bar': '0 -8px 28px rgba(0,0,0,0.06)',
-        'stuck': 'rgba(0,0,0,0.1) 0 8px 24px',
+        'up-bar': '0 -8px 28px rgba(0,0,0,0.45)',
+        'stuck': 'rgba(0,0,0,0.5) 0 8px 24px',
       },
     },
   },

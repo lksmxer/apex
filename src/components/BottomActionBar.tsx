@@ -25,7 +25,7 @@ export default function BottomActionBar({
   if (!show) return null;
   return (
     <div className="fixed bottom-0 inset-x-0 z-50 bg-canvas border-t border-hairline-bar shadow-up-bar px-4 sm:px-8 pb-[env(safe-area-inset-bottom)]">
-      <div className="max-w-[1069px] mx-auto flex flex-col gap-3 py-3 sm:min-h-[112px] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-0">
+      <div className="max-w-[1280px] mx-auto flex flex-col gap-3 py-3 sm:min-h-[96px] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-0">
         <div className="min-w-0">
           <p className="type-subtitle text-ink truncate">{title}</p>
           {subline ? (
@@ -37,7 +37,7 @@ export default function BottomActionBar({
             <button
               type="button"
               onClick={onGhost}
-              className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-none h-[48px] sm:h-[60px] px-4 sm:px-6 rounded-md type-button-link text-ink-subtle hover:text-ink transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-none h-[44px] sm:h-[48px] px-4 sm:px-6 rounded-full type-button-link text-ink-inactive hover:text-ink transition-colors whitespace-nowrap"
             >
               <HelpCircle size={20} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
               {ghostLabel}
@@ -47,7 +47,7 @@ export default function BottomActionBar({
             <button
               type="button"
               onClick={onPrimary}
-              className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-none h-[48px] sm:h-[60px] px-4 sm:px-6 rounded-md type-button text-ink border border-ink hover:bg-ink hover:text-on-primary transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-none h-[44px] sm:h-[48px] px-5 sm:px-6 rounded-full type-button bg-primary text-on-primary border border-primary hover:brightness-95 transition whitespace-nowrap"
             >
               <Play size={20} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
               {primaryLabel}

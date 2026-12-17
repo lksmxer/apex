@@ -162,11 +162,11 @@ export default function SpikeLab() {
           <div className="grid grid-cols-2 gap-6">
             <div>
               <p className="type-body-sm text-ink-soft mb-1">Overhead mobility: {overhead}/5</p>
-              <input type="range" min={1} max={5} step={1} value={overhead} onChange={(e) => setOverhead(Number(e.target.value))} className="w-full accent-black" />
+              <input type="range" min={1} max={5} step={1} value={overhead} onChange={(e) => setOverhead(Number(e.target.value))} className="w-full" />
             </div>
             <div>
               <p className="type-body-sm text-ink-soft mb-1">Behind-back reach: {behind}/5</p>
-              <input type="range" min={1} max={5} step={1} value={behind} onChange={(e) => setBehind(Number(e.target.value))} className="w-full accent-black" />
+              <input type="range" min={1} max={5} step={1} value={behind} onChange={(e) => setBehind(Number(e.target.value))} className="w-full" />
             </div>
           </div>
         </div>
@@ -222,7 +222,7 @@ export default function SpikeLab() {
                     step={1}
                     value={d.score}
                     onChange={(e) => setDimState((s) => ({ ...s, [d.key]: Number(e.target.value) }))}
-                    className="w-full accent-black"
+                    className="w-full"
                     aria-label={d.label}
                   />
                 </div>

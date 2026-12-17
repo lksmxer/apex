@@ -2,24 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
+/* APEX app design system — matches the landing page: soot ground (#0f0f0f), lime accent (#dafa9c),
+   Reddit Sans + JetBrains Mono, soft radii. Token names are unchanged so every screen inherits the theme. */
 :root {
-  --primary: #0b0b0b;
-  --on-primary: #ffffff;
-  --on-primary-muted: #919191;
-  --button-smoke: #282828;
-  --canvas: #ffffff;
-  --surface-track: #f7f7f7;
-  --surface-toggle: #f4f4f4;
-  --hairline: #e3e3e3;
-  --hairline-bar: #e7e7e7;
-  --timeline-rail: #e2e2e2;
-  --key-border: #d2d2d2;
-  --ink: #000000;
-  --ink-soft: #262626;
-  --ink-muted: #7f7f7f;
-  --ink-inactive: #6f6f6f;
-  --ink-subtle: #999999;
-  --ink-eyebrow: #9f9f9f;
+  --primary: #dafa9c;
+  --on-primary: #0f0f0f;
+  --on-primary-muted: #39421f;
+  --button-smoke: #1a1a1a;
+  --canvas: #0f0f0f;
+  --surface-track: #1a1a1a;
+  --surface-toggle: #232323;
+  --hairline: #2a2a2a;
+  --hairline-bar: #262626;
+  --timeline-rail: #2e2e2e;
+  --key-border: #3a3a3a;
+  --ink: #ffffff;
+  --ink-soft: #f5f5f5;
+  --ink-muted: #9a9a9a;
+  --ink-inactive: #a3a3a3;
+  --ink-subtle: #9a9a9a;
+  --ink-eyebrow: #a3a3a3;
+  color-scheme: dark;
 }
 
 html {
@@ -29,8 +32,8 @@ html {
 
 body {
   margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  font-weight: 300;
+  font-family: 'Reddit Sans', system-ui, -apple-system, sans-serif;
+  font-weight: 400;
   color: var(--ink);
   background: var(--canvas);
   -webkit-font-smoothing: antialiased;
@@ -57,9 +60,32 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
+}
+
+input[type='range'] {
+  accent-color: var(--primary);
+}
+
+input,
+select,
+textarea {
+  color-scheme: dark;
+}
+
+input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='file']),
+select,
+textarea {
+  background-color: var(--surface-track);
+  border-color: var(--hairline);
+  color: var(--ink);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--ink-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -74,118 +100,118 @@ button {
 }
 
 @layer components {
-  /* Exposure-like serif headings, tight tracking */
+  /* Headlines: Reddit Sans at display weight, tight tracking (the landing page's scale). */
   .type-display {
-    font-family: 'Newsreader', 'Source Serif 4', Georgia, serif;
-    font-weight: 600;
-    font-size: clamp(42px, 8vw, 76px);
-    line-height: 1.14;
-    letter-spacing: -0.057em;
-  }
-  .type-heading-lg {
-    font-family: 'Newsreader', 'Source Serif 4', Georgia, serif;
-    font-weight: 600;
-    font-size: clamp(38px, 6.5vw, 64px);
-    line-height: 1.14;
-    letter-spacing: -0.057em;
-  }
-  .type-heading-md {
-    font-family: 'Newsreader', 'Source Serif 4', Georgia, serif;
-    font-weight: 600;
-    font-size: clamp(32px, 4.5vw, 48px);
-    line-height: 1.15;
+    font-family: 'Reddit Sans', system-ui, sans-serif;
+    font-weight: 500;
+    font-size: clamp(40px, 7.5vw, 72px);
+    line-height: 1.04;
     letter-spacing: -0.04em;
   }
+  .type-heading-lg {
+    font-family: 'Reddit Sans', system-ui, sans-serif;
+    font-weight: 500;
+    font-size: clamp(32px, 5.2vw, 48px);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+  .type-heading-md {
+    font-family: 'Reddit Sans', system-ui, sans-serif;
+    font-weight: 500;
+    font-size: clamp(26px, 3.8vw, 38px);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
   .type-letter-title {
-    font-family: 'Inter', sans-serif;
-    font-weight: 350;
-    font-size: clamp(28px, 3.6vw, 38px);
-    line-height: 1.29;
+    font-family: 'Reddit Sans', system-ui, sans-serif;
+    font-weight: 500;
+    font-size: clamp(26px, 3.4vw, 34px);
+    line-height: 1.15;
     letter-spacing: -0.03em;
   }
   .type-lead {
-    font-family: 'Inter', sans-serif;
-    font-weight: 350;
-    font-size: 28px;
-    line-height: 1.29;
-    letter-spacing: -0.04em;
+    font-family: 'Reddit Sans', system-ui, sans-serif;
+    font-weight: 400;
+    font-size: clamp(20px, 2.2vw, 26px);
+    line-height: 1.32;
+    letter-spacing: -0.02em;
   }
   .type-title {
-    font-family: 'Inter', sans-serif;
-    font-weight: 350;
-    font-size: 22px;
-    line-height: 1.2;
-    letter-spacing: -0.02em;
-  }
-  .type-body-lg {
-    font-family: 'Inter', sans-serif;
-    font-weight: 350;
-    font-size: 22px;
-    line-height: 1.41;
-    letter-spacing: -0.04em;
-  }
-  .type-body {
-    font-family: 'Inter', sans-serif;
-    font-weight: 350;
+    font-family: 'Reddit Sans', system-ui, sans-serif;
+    font-weight: 500;
     font-size: 20px;
-    line-height: 1.45;
-    letter-spacing: -0.02em;
-  }
-  .type-subtitle {
-    font-family: 'Inter', sans-serif;
-    font-weight: 350;
-    font-size: 20px;
-    line-height: 1.42;
-    letter-spacing: -0.02em;
-  }
-  .type-body-sm {
-    font-family: 'Inter', sans-serif;
-    font-weight: 350;
-    font-size: 17px;
-    line-height: 1.41;
-    letter-spacing: -0.03em;
-  }
-  .type-button {
-    font-family: 'Inter', sans-serif;
-    font-weight: 350;
-    font-size: 18px;
-    line-height: 1;
-    letter-spacing: -0.02em;
-  }
-  .type-button-link {
-    font-family: 'Inter', sans-serif;
-    font-weight: 350;
-    font-size: 17px;
-    line-height: 1;
+    line-height: 1.25;
     letter-spacing: -0.015em;
   }
-  .type-pill {
-    font-family: 'Inter', sans-serif;
+  .type-body-lg {
+    font-family: 'Reddit Sans', system-ui, sans-serif;
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+  }
+  .type-body {
+    font-family: 'Reddit Sans', system-ui, sans-serif;
+    font-weight: 400;
+    font-size: 18px;
+    line-height: 1.5;
+    letter-spacing: -0.005em;
+  }
+  .type-subtitle {
+    font-family: 'Reddit Sans', system-ui, sans-serif;
+    font-weight: 400;
+    font-size: 18px;
+    line-height: 1.45;
+    letter-spacing: -0.005em;
+  }
+  .type-body-sm {
+    font-family: 'Reddit Sans', system-ui, sans-serif;
     font-weight: 400;
     font-size: 16px;
+    line-height: 1.5;
+    letter-spacing: 0;
+  }
+  .type-button {
+    font-family: 'Reddit Sans', system-ui, sans-serif;
+    font-weight: 500;
+    font-size: 17px;
+    line-height: 1;
+    letter-spacing: -0.005em;
+  }
+  .type-button-link {
+    font-family: 'Reddit Sans', system-ui, sans-serif;
+    font-weight: 500;
+    font-size: 16px;
+    line-height: 1;
+    letter-spacing: -0.005em;
+  }
+  .type-pill {
+    font-family: 'Reddit Sans', system-ui, sans-serif;
+    font-weight: 500;
+    font-size: 15px;
     line-height: 1.28;
   }
   .type-tab {
-    font-family: 'Inter', sans-serif;
-    font-weight: 350;
+    font-family: 'Reddit Sans', system-ui, sans-serif;
+    font-weight: 500;
     font-size: 15px;
     line-height: 1.33;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.005em;
   }
   .type-mono {
-    font-family: 'DM Mono', ui-monospace, monospace;
-    font-weight: 400;
-    font-size: 13px;
-    line-height: 1.43;
-    letter-spacing: 0.14em;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 1.45;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
   }
   .type-key {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-weight: 500;
     font-size: 11px;
     line-height: 1;
-    letter-spacing: -0.04em;
+    letter-spacing: 0;
   }
 }
 

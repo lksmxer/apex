@@ -9,9 +9,14 @@
 
 A browser-based vertical-jump measurement, deficit-diagnosis and training tool for volleyball and basketball athletes — with a spike/arm-swing lab and a local-first gym tracker. Everything runs client-side: no account, no backend, no cloud.
 
-> **Design credit:** The visual language is an homage to Arc's farewell page. APEX is not affiliated with The Browser Company. The `DESIGN.md` analysis file is reproduced verbatim under its own `getdesign.md` license.
+> **Design credit:** The app and landing share one design system — soot ground `#0f0f0f`, lime accent `#dafa9c`, Reddit Sans + JetBrains Mono, soft radii. The landing page is built on the `taste-skill` (`design-taste-frontend` 2.5.1, MIT) kit; the kit's runtime files are vendored, trimmed to what the page loads, under `public/assets/`. The `DESIGN.md` analysis file (an homage to Arc's farewell page, unrelated to The Browser Company) is reproduced verbatim under its own `getdesign.md` license.
 
 ---
+
+## 🎨 Design system
+
+- **Landing page** — centred hero with a live Jump Lab result window, the app frame (test list beside the open report), four feature cards with working UI fragments, the deficit-report split, a statement moment that lights up on scroll, an open FAQ, and a lit-ground close. Source: `src/landing/landing.html` + `src/landing/landing.css`, mounted by `src/pages/Landing.tsx`.
+- **App screens** — every route (`#/athlete`, `#/lab`, `#/results`, `#/program`, `#/spike`, `#/gym`, `#/data`) uses the same theme through the CSS tokens and type classes in `src/styles/globals.css`; change a token there and the whole app follows.
 
 ## ✨ Features
 

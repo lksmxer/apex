@@ -42,10 +42,10 @@ export default function MetricCard({
     return () => cancelAnimationFrame(raf);
   }, [value, reduce]);
 
-  const toneClass = tone === 'flag' ? 'text-ink' : tone === 'good' ? 'text-ink' : 'text-ink';
+  const toneClass = tone === 'flag' ? 'text-primary' : 'text-ink';
 
   return (
-    <div className="rounded-md border border-hairline bg-canvas px-5 py-4">
+    <div className="rounded-md border border-hairline bg-track px-5 py-4">
       <p className="type-mono text-ink-eyebrow mb-2" style={{ textTransform: 'uppercase' }}>
         {label}
       </p>

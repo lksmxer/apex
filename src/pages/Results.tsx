@@ -178,23 +178,23 @@ export default function Results() {
             <div className="h-[280px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e3e3e3" vertical={false} />
-                  <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fill: '#7f7f7f', fontSize: 13 }} />
-                  <YAxis tickLine={false} axisLine={false} tick={{ fill: '#7f7f7f', fontSize: 13 }} unit=" cm" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.10)" vertical={false} />
+                  <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fill: '#a3a3a3', fontSize: 13 }} />
+                  <YAxis tickLine={false} axisLine={false} tick={{ fill: '#a3a3a3', fontSize: 13 }} unit=" cm" />
                   <Tooltip
-                    cursor={{ fill: 'rgba(0,0,0,0.04)' }}
-                    contentStyle={{ borderRadius: 12, border: '1px solid #e3e3e3', fontSize: 14 }}
+                    cursor={{ fill: 'rgba(255,255,255,0.05)' }}
+                    contentStyle={{ borderRadius: 12, border: '1px solid rgba(255,255,255,0.12)', fontSize: 14, background: '#1a1a1a', color: '#ffffff' }}
                     formatter={(v: number) => [`${v.toFixed(1)} cm`, 'Height']}
                   />
                   {norm !== undefined ? (
                     <ReferenceLine
                       y={norm}
-                      stroke="#0b0b0b"
+                      stroke="#dafa9c"
                       strokeDasharray="4 4"
-                      label={{ value: 'norm', position: 'insideTopRight', fill: '#7f7f7f', fontSize: 12 }}
+                      label={{ value: 'norm', position: 'insideTopRight', fill: '#a3a3a3', fontSize: 12 }}
                     />
                   ) : null}
-                  <Bar dataKey="value" fill="#0b0b0b" radius={[4, 4, 0, 0]} maxBarSize={48} />
+                  <Bar dataKey="value" fill="#dafa9c" radius={[4, 4, 0, 0]} maxBarSize={48} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

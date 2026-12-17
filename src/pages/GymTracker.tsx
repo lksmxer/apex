@@ -365,11 +365,11 @@ export default function GymTracker() {
           <div className="h-[240px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={volume} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e3e3e3" vertical={false} />
-                <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fill: '#7f7f7f', fontSize: 12 }} />
-                <YAxis tickLine={false} axisLine={false} tick={{ fill: '#7f7f7f', fontSize: 12 }} allowDecimals={false} />
-                <Tooltip cursor={{ fill: 'rgba(0,0,0,0.04)' }} contentStyle={{ borderRadius: 12, border: '1px solid #e3e3e3', fontSize: 14 }} />
-                <Bar dataKey="sets" fill="#0b0b0b" radius={[4, 4, 0, 0]} maxBarSize={48} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.10)" vertical={false} />
+                <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fill: '#a3a3a3', fontSize: 12 }} />
+                <YAxis tickLine={false} axisLine={false} tick={{ fill: '#a3a3a3', fontSize: 12 }} allowDecimals={false} />
+                <Tooltip cursor={{ fill: 'rgba(255,255,255,0.05)' }} contentStyle={{ borderRadius: 12, border: '1px solid rgba(255,255,255,0.12)', fontSize: 14, background: '#1a1a1a', color: '#ffffff' }} />
+                <Bar dataKey="sets" fill="#dafa9c" radius={[4, 4, 0, 0]} maxBarSize={48} />
               </BarChart>
             </ResponsiveContainer>
           </div>
