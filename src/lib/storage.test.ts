@@ -199,6 +199,17 @@ describe('validateImport', () => {
     expect(validateImport(b).ok).toBe(false);
   });
 
+  it('rejects duplicate block ids in a workout or a program session', () => {
+    const a = validPayload() as any;
+    a.workouts[0].blocks.push({ ...a.workouts[0].blocks[0] });
+    const ra = validateImport(a);
+    expect(ra.ok).toBe(false);
+    expect(ra.reason).toMatch(/same id/i);
+    const b = validPayload() as any;
+    b.program.weeks[0].sessions[0].blocks.push({ ...b.program.weeks[0].sessions[0].blocks[0] });
+    expect(validateImport(b).ok).toBe(false);
+  });
+
   it('rejects two program sessions sharing an id', () => {
     const p = validPayload() as any;
     p.program.weeks[0].sessions.push({ ...p.program.weeks[0].sessions[0] });

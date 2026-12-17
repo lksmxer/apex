@@ -191,7 +191,7 @@ const isOptionalString = (v: unknown): boolean => v === undefined || typeof v ==
 // A whole set count: 0 or negative would drop the block from CSV export, a huge value would loop.
 const isSetCount = (v: unknown): boolean => normalizeSets(v) !== undefined;
 
-const isBlock = (b: unknown): boolean =>
+const isBlock = (b: unknown): b is { id: string } =>
   isObj(b) &&
   typeof b.id === 'string' &&
   typeof b.name === 'string' &&
@@ -202,6 +202,8 @@ const isBlock = (b: unknown): boolean =>
   isOptionalString(b.rest) &&
   isOptionalString(b.intent) &&
   isOptionalString(b.notes);
+
+const hasUniqueIds = (items: { id: string }[]): boolean => new Set(items.map((i) => i.id)).size === items.length;
 
 export function validateImport(data: unknown): { ok: boolean; reason?: string; payload?: ExportPayload } {
   if (!isObj(data)) return { ok: false, reason: 'Not a valid JSON object.' };
@@ -260,6 +262,9 @@ export function validateImport(data: unknown): { ok: boolean; reason?: string; p
     ) {
       return { ok: false, reason: 'A workout in this file is malformed.' };
     }
+    if (!hasUniqueIds(w.blocks)) {
+      return { ok: false, reason: 'This file has a workout with two exercises sharing the same id.' };
+    }
     if (workoutIds.has(w.id)) return { ok: false, reason: 'This file has two workouts with the same id.' };
     workoutIds.add(w.id);
   }
@@ -292,6 +297,9 @@ export function validateImport(data: unknown): { ok: boolean; reason?: string; p
           !se.blocks.every(isBlock)
         ) {
           return { ok: false, reason: 'The program in this file is malformed.' };
+        }
+        if (!hasUniqueIds(se.blocks)) {
+          return { ok: false, reason: 'This file has a program session with two exercises sharing the same id.' };
         }
         if (programSessionIds.has(se.id)) {
           return { ok: false, reason: 'The program in this file has two sessions with the same id.' };
