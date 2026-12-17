@@ -158,21 +158,20 @@ function sessionFor(
     conditioning: () => conditioningDay(experience),
   };
 
-  // Days the focus asks for first, then the core days fill the rest of the week; each day appears at most once.
+  // Primary focus day, then the core pair so tight weeks keep both, then the remaining focus and fill
+  // days; each day appears at most once and a week never exceeds the requested number of days.
   const order: DayTemplate[] = [];
   const add = (key: DayTemplate) => {
-    if (!order.includes(key)) order.push(key);
+    if (order.length < days && !order.includes(key)) order.push(key);
   };
   if (has('reactive')) add('reactive');
   else if (has('concentric') || has('force')) add('strength');
   else add('power');
-  if (has('concentric') || has('force')) add('strength');
+  add('power');
+  add('strength');
   if (has('arm-swing') || has('approach')) add('arm-swing');
   if (has('conditioning')) add('conditioning');
-  for (const key of FILL_ORDER) {
-    if (order.length >= days) break;
-    add(key);
-  }
+  for (const key of FILL_ORDER) add(key);
 
   return builders[order[dayIndex % order.length]]();
 }

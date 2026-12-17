@@ -91,6 +91,20 @@ describe('validateImport', () => {
     expect(validateImport(p).ok).toBe(false);
   });
 
+  it('rejects a program without a notes array', () => {
+    const p = validPayload() as any;
+    delete p.program.notes;
+    const r = validateImport(p);
+    expect(r.ok).toBe(false);
+    expect(r.reason).toMatch(/program/i);
+  });
+
+  it('rejects a program session whose blocks contain a null entry', () => {
+    const p = validPayload() as any;
+    p.program.weeks[0].sessions[0].blocks = [null];
+    expect(validateImport(p).ok).toBe(false);
+  });
+
   it('rejects session metrics that are not numbers', () => {
     const p = validPayload() as any;
     p.sessions[0].metrics = { jumpHeightCm: '40' };
@@ -131,6 +145,13 @@ describe('CSV export', () => {
       },
     ]);
     expect(csv.split('\n')[1]).toContain(`"'=HYPERLINK(""http://x"",""click"")"`);
+  });
+
+  it('neutralises a leading tab, full-width equals and quotes a carriage return', () => {
+    const row = (notes: string) => ({ date: '2026-12-01', exercise: 'Squat', set: '1', reps: '5', weight: '100', rpe: '8', notes });
+    expect(toCsv([row('\t=1+1')]).split('\n')[1]).toContain(`"'\t=1+1"`);
+    expect(toCsv([row('＝1+1')]).split('\n')[1]).toContain(`'＝1+1`);
+    expect(toCsv([row('a\rb')]).split('\n')[1]).toContain('"a\rb"');
   });
 });
 

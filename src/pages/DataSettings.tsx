@@ -60,6 +60,8 @@ export default function DataSettings() {
     if (!preview) return;
     applyImport(preview);
     setPreview(null);
+    setConfirmDemo(false);
+    setConfirmClear(false);
     setMessage('Data imported.');
   };
 

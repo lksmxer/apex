@@ -134,6 +134,8 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
 
 const isFiniteNumber = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v);
 
+const isBlock = (b: unknown): boolean => isObj(b) && typeof b.id === 'string' && typeof b.name === 'string';
+
 export function validateImport(data: unknown): { ok: boolean; reason?: string; payload?: ExportPayload } {
   if (!isObj(data)) return { ok: false, reason: 'Not a valid JSON object.' };
   const p = data as Record<string, unknown>;
@@ -170,7 +172,7 @@ export function validateImport(data: unknown): { ok: boolean; reason?: string; p
       typeof w.title !== 'string' ||
       typeof w.date !== 'string' ||
       !Array.isArray(w.blocks) ||
-      !w.blocks.every((b) => isObj(b) && typeof b.id === 'string' && typeof b.name === 'string')
+      !w.blocks.every(isBlock)
     ) {
       return { ok: false, reason: 'A workout in this file is malformed.' };
     }
@@ -182,11 +184,22 @@ export function validateImport(data: unknown): { ok: boolean; reason?: string; p
       typeof g.title !== 'string' ||
       !Array.isArray(g.weeks) ||
       g.weeks.length === 0 ||
+      !Array.isArray(g.notes) ||
+      !g.notes.every((n) => typeof n === 'string') ||
       !g.weeks.every(
         (wk) =>
           isObj(wk) &&
+          typeof wk.index === 'number' &&
+          typeof wk.theme === 'string' &&
           Array.isArray(wk.sessions) &&
-          wk.sessions.every((se) => isObj(se) && Array.isArray(se.blocks)),
+          wk.sessions.every(
+            (se) =>
+              isObj(se) &&
+              typeof se.id === 'string' &&
+              typeof se.title === 'string' &&
+              Array.isArray(se.blocks) &&
+              se.blocks.every(isBlock),
+          ),
       )
     ) {
       return { ok: false, reason: 'The program in this file is malformed.' };
@@ -239,9 +252,10 @@ export function workoutsToCsvRows(workouts: Workout[]): CsvRow[] {
 }
 
 const csvEscape = (v: string): string => {
-  // A cell starting with = + - @ can run as a formula in Excel; a leading apostrophe keeps it text.
-  const safe = /^[=+\-@]/.test(v) ? `'${v}` : v;
-  if (/[",\n]/.test(safe)) return `"${safe.replace(/"/g, '""')}"`;
+  // A cell starting with = + - @ (or tab/newline, including full-width forms) can run as a formula in
+  // Excel after trimming; a leading apostrophe keeps it text.
+  const safe = /^[=+\-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20]/.test(v) ? `'${v}` : v;
+  if (/[",\t\r\n]/.test(safe)) return `"${safe.replace(/"/g, '""')}"`;
   return safe;
 };
 

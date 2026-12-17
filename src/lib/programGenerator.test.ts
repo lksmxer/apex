@@ -47,6 +47,14 @@ describe('generateProgram', () => {
     expect(t).toContain('Conditioning');
   });
 
+  it('keeps Power and Strength in a tight three-day plan with two focus deficits', () => {
+    const t = titles(generateProgram({ ...base, daysPerWeek: 3 }));
+    expect(new Set(t).size).toBe(3);
+    expect(t).toContain('Reactive');
+    expect(t).toContain('Power');
+    expect(t).toContain('Strength');
+  });
+
   it('changes the plan with experience (sets and squat reps)', () => {
     const first = (p: ProgramType, title: string) => p.weeks[0].sessions.find((s) => s.title === title)!;
     const novice = generateProgram({ ...base, experience: 'novice' });
@@ -72,8 +80,13 @@ describe('generateProgram', () => {
     for (const deficitIds of combos) {
       for (let daysPerWeek = 2; daysPerWeek <= 5; daysPerWeek++) {
         const t = titles(generateProgram({ ...base, deficitIds, daysPerWeek, blockLength: 4 }));
-        expect(new Set(t).size, `${deficitIds.join('+')} ${daysPerWeek}d`).toBe(t.length);
-        expect(t.length, `${deficitIds.join('+')} ${daysPerWeek}d`).toBe(daysPerWeek);
+        const label = `${deficitIds.join('+')} ${daysPerWeek}d`;
+        expect(new Set(t).size, label).toBe(t.length);
+        expect(t.length, label).toBe(daysPerWeek);
+        if (daysPerWeek >= 3) {
+          expect(t, label).toContain('Power');
+          expect(t, label).toContain('Strength');
+        }
       }
     }
   });
