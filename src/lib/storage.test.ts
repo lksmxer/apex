@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 // Node 26 exposes an experimental global localStorage that warns when touched; Node 20/22 have none.
 Object.defineProperty(globalThis, 'localStorage', { value: undefined, configurable: true });
@@ -172,6 +172,23 @@ describe('validateImport', () => {
     expect(r.reason).toMatch(/program/i);
   });
 
+  it('rejects two sessions or two workouts sharing an id', () => {
+    const a = validPayload() as any;
+    a.sessions.push({ ...a.sessions[0] });
+    const ra = validateImport(a);
+    expect(ra.ok).toBe(false);
+    expect(ra.reason).toMatch(/same id/i);
+    const b = validPayload() as any;
+    b.workouts.push({ ...b.workouts[0], blocks: [] });
+    expect(validateImport(b).ok).toBe(false);
+  });
+
+  it('rejects two program sessions sharing an id', () => {
+    const p = validPayload() as any;
+    p.program.weeks[0].sessions.push({ ...p.program.weeks[0].sessions[0] });
+    expect(validateImport(p).ok).toBe(false);
+  });
+
   it('rejects session metrics that are not numbers', () => {
     const p = validPayload() as any;
     p.sessions[0].metrics = { jumpHeightCm: '40' };
@@ -223,9 +240,19 @@ describe('CSV export', () => {
 });
 
 describe('todayISO', () => {
-  it('returns the local calendar date', () => {
-    const d = new Date();
-    const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    expect(todayISO()).toBe(local);
+  it('returns the local calendar date, not the UTC date, late in the evening', () => {
+    const prevTZ = process.env.TZ;
+    process.env.TZ = 'America/Los_Angeles';
+    vi.useFakeTimers();
+    try {
+      const lateEvening = new Date(2026, 11, 17, 23, 30, 0); // 23:30 in Los Angeles is already the 18th in UTC
+      vi.setSystemTime(lateEvening);
+      expect(lateEvening.toISOString().slice(0, 10)).toBe('2026-12-18');
+      expect(todayISO()).toBe('2026-12-17');
+    } finally {
+      vi.useRealTimers();
+      if (prevTZ === undefined) delete process.env.TZ;
+      else process.env.TZ = prevTZ;
+    }
   });
 });

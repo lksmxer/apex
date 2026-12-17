@@ -184,6 +184,7 @@ export function validateImport(data: unknown): { ok: boolean; reason?: string; p
       return { ok: false, reason: 'The athlete in this file is malformed.' };
     }
   }
+  const sessionIds = new Set<string>();
   for (const s of p.sessions) {
     if (
       !isObj(s) ||
@@ -195,7 +196,10 @@ export function validateImport(data: unknown): { ok: boolean; reason?: string; p
     ) {
       return { ok: false, reason: 'A session in this file is malformed.' };
     }
+    if (sessionIds.has(s.id)) return { ok: false, reason: 'This file has two sessions with the same id.' };
+    sessionIds.add(s.id);
   }
+  const workoutIds = new Set<string>();
   for (const w of p.workouts) {
     if (
       !isObj(w) ||
@@ -209,6 +213,8 @@ export function validateImport(data: unknown): { ok: boolean; reason?: string; p
     ) {
       return { ok: false, reason: 'A workout in this file is malformed.' };
     }
+    if (workoutIds.has(w.id)) return { ok: false, reason: 'This file has two workouts with the same id.' };
+    workoutIds.add(w.id);
   }
   if (p.program !== undefined && p.program !== null) {
     const g = p.program;
@@ -218,27 +224,33 @@ export function validateImport(data: unknown): { ok: boolean; reason?: string; p
       !Array.isArray(g.weeks) ||
       g.weeks.length === 0 ||
       !Array.isArray(g.notes) ||
-      !g.notes.every((n) => typeof n === 'string') ||
-      !g.weeks.every(
-        (wk) =>
-          isObj(wk) &&
-          typeof wk.index === 'number' &&
-          oneOf(wk.theme, WEEK_THEMES) &&
-          Array.isArray(wk.sessions) &&
-          wk.sessions.every(
-            (se) =>
-              isObj(se) &&
-              typeof se.id === 'string' &&
-              typeof se.dayLabel === 'string' &&
-              typeof se.title === 'string' &&
-              typeof se.intent === 'string' &&
-              isFiniteNumber(se.estimatedMinutes) &&
-              Array.isArray(se.blocks) &&
-              se.blocks.every(isBlock),
-          ),
-      )
+      !g.notes.every((n) => typeof n === 'string')
     ) {
       return { ok: false, reason: 'The program in this file is malformed.' };
+    }
+    const programSessionIds = new Set<string>();
+    for (const wk of g.weeks) {
+      if (!isObj(wk) || typeof wk.index !== 'number' || !oneOf(wk.theme, WEEK_THEMES) || !Array.isArray(wk.sessions)) {
+        return { ok: false, reason: 'The program in this file is malformed.' };
+      }
+      for (const se of wk.sessions) {
+        if (
+          !isObj(se) ||
+          typeof se.id !== 'string' ||
+          typeof se.dayLabel !== 'string' ||
+          typeof se.title !== 'string' ||
+          typeof se.intent !== 'string' ||
+          !isFiniteNumber(se.estimatedMinutes) ||
+          !Array.isArray(se.blocks) ||
+          !se.blocks.every(isBlock)
+        ) {
+          return { ok: false, reason: 'The program in this file is malformed.' };
+        }
+        if (programSessionIds.has(se.id)) {
+          return { ok: false, reason: 'The program in this file has two sessions with the same id.' };
+        }
+        programSessionIds.add(se.id);
+      }
     }
   }
   return { ok: true, payload: data as unknown as ExportPayload };
