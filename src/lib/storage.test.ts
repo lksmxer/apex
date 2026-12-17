@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+
+// Node 26 exposes an experimental global localStorage that warns when touched; Node 20/22 have none.
+Object.defineProperty(globalThis, 'localStorage', { value: undefined, configurable: true });
+const { toCsv, todayISO, validateImport, workoutsToCsvRows } = await import('./storage');
+
+const validPayload = () => ({
+  app: 'apex-vertical-jump-lab',
+  schemaVersion: 1,
+  exportedAt: '2026-12-17T10:00:00.000Z',
+  athlete: {
+    id: 'a',
+    name: 'Demo Athlete',
+    sport: 'volleyball',
+    experience: 'intermediate',
+    createdAt: '2026-12-01T00:00:00.000Z',
+  },
+  sessions: [
+    {
+      id: 's1',
+      athleteId: 'a',
+      testId: 'cmj',
+      date: '2026-12-10',
+      inputs: { jumpHeightCm: 40 },
+      metrics: { jumpHeightCm: 40 },
+    },
+  ],
+  workouts: [
+    {
+      id: 'w1',
+      date: '2026-12-11',
+      title: 'Power day',
+      blocks: [{ id: 'b1', name: 'Back squat', sets: 3, reps: '5', load: '100 kg' }],
+    },
+  ],
+  program: {
+    id: 'p1',
+    title: 'Block',
+    sport: 'volleyball',
+    weeks: [
+      {
+        index: 1,
+        theme: 'accumulation',
+        sessions: [
+          {
+            id: 'ps1',
+            dayLabel: 'Day 1',
+            title: 'Power',
+            blocks: [{ id: 'pb1', name: 'Countermovement jump' }],
+            estimatedMinutes: 40,
+            intent: '',
+          },
+        ],
+      },
+    ],
+    focus: [],
+    notes: [],
+  },
+  settings: { units: 'metric', schemaVersion: 1 },
+});
+
+describe('validateImport', () => {
+  it('accepts a well-formed export', () => {
+    const r = validateImport(validPayload());
+    expect(r.ok).toBe(true);
+    expect(r.payload?.sessions).toHaveLength(1);
+  });
+
+  it('rejects non-objects and other apps', () => {
+    expect(validateImport(null).ok).toBe(false);
+    expect(validateImport({ app: 'other' }).ok).toBe(false);
+  });
+
+  it('rejects a workout without a blocks array', () => {
+    const p = validPayload() as any;
+    p.workouts = [{ id: 'w1', date: '2026-12-11', title: 'Power day' }];
+    const r = validateImport(p);
+    expect(r.ok).toBe(false);
+    expect(r.reason).toMatch(/workout/i);
+  });
+
+  it('rejects a program with no weeks', () => {
+    const p = validPayload() as any;
+    p.program = { id: 'p1', title: 'Block', weeks: [] };
+    expect(validateImport(p).ok).toBe(false);
+  });
+
+  it('rejects a week whose sessions have no blocks array', () => {
+    const p = validPayload() as any;
+    p.program.weeks[0].sessions[0].blocks = null;
+    expect(validateImport(p).ok).toBe(false);
+  });
+
+  it('rejects session metrics that are not numbers', () => {
+    const p = validPayload() as any;
+    p.sessions[0].metrics = { jumpHeightCm: '40' };
+    expect(validateImport(p).ok).toBe(false);
+  });
+
+  it('rejects a file from a newer schema version', () => {
+    const p = validPayload() as any;
+    p.schemaVersion = 99;
+    expect(validateImport(p).ok).toBe(false);
+  });
+});
+
+describe('CSV export', () => {
+  it('expands one row per set', () => {
+    const rows = workoutsToCsvRows([
+      {
+        id: 'w',
+        date: '2026-12-01',
+        title: 't',
+        blocks: [{ id: 'b', name: 'Squat', sets: 2, reps: '5', load: '100 kg', rpe: '8' }],
+      },
+    ]);
+    expect(rows).toHaveLength(2);
+    expect(rows[1].set).toBe('2');
+  });
+
+  it('neutralises formula starts and quotes commas', () => {
+    const csv = toCsv([
+      {
+        date: '2026-12-01',
+        exercise: 'Squat',
+        set: '1',
+        reps: '5',
+        weight: '100',
+        rpe: '8',
+        notes: '=HYPERLINK("http://x","click")',
+      },
+    ]);
+    expect(csv.split('\n')[1]).toContain(`"'=HYPERLINK(""http://x"",""click"")"`);
+  });
+});
+
+describe('todayISO', () => {
+  it('returns the local calendar date', () => {
+    const d = new Date();
+    const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    expect(todayISO()).toBe(local);
+  });
+});

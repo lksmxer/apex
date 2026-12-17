@@ -4,7 +4,7 @@ import { getTest } from '../data/jumpTests';
 import { computeTestMetrics } from '../lib/metrics';
 import type { JumpSession, JumpTestId } from '../lib/types';
 import { MetricKeys } from '../lib/types';
-import { useStore } from '../lib/storage';
+import { useStore, todayISO } from '../lib/storage';
 import { analyseJumpVideo, type VideoAnalysis } from '../lib/jumpDetect';
 import { SectionHeader } from '../components/SectionHeader';
 import { ChevronLeft, ChevronRight, StepBack, StepForward, Check } from 'lucide-react';
@@ -354,7 +354,7 @@ export default function TestRunner() {
       id: `sess-${Date.now().toString(36)}`,
       athleteId: athlete.id,
       testId: test.id,
-      date: new Date().toISOString().slice(0, 10),
+      date: todayISO(),
       inputs: inputs as Record<string, number | string | boolean>,
       metrics,
       notes: notes.trim() || undefined,

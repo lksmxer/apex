@@ -22,6 +22,7 @@ export default function DataSettings() {
   const [preview, setPreview] = useState<ExportPayload | null>(null);
   const [message, setMessage] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmDemo, setConfirmDemo] = useState(false);
 
   const counts = {
     athlete: state.athlete ? 1 : 0,
@@ -29,6 +30,7 @@ export default function DataSettings() {
     workouts: state.workouts.length,
     program: state.program ? 1 : 0,
   };
+  const hasData = counts.athlete + counts.sessions + counts.workouts + counts.program > 0;
 
   const onImport = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -64,7 +66,20 @@ export default function DataSettings() {
   const doClear = () => {
     state.clearAll();
     setConfirmClear(false);
+    setConfirmDemo(false);
     setMessage('All local data cleared.');
+  };
+
+  const loadDemo = () => {
+    if (!hasData || confirmDemo) {
+      state.loadDemo();
+      setConfirmDemo(false);
+      setConfirmClear(false);
+      setMessage(hasData ? 'Demo athlete loaded. Your previous data was replaced.' : 'Demo athlete loaded.');
+    } else {
+      setConfirmClear(false);
+      setConfirmDemo(true);
+    }
   };
 
   const row = (label: string, action: React.ReactNode) => (
@@ -117,13 +132,13 @@ export default function DataSettings() {
         )}
         {row(
           'Load demo athlete',
-          <button type="button" onClick={() => { state.loadDemo(); setMessage('Demo athlete loaded.'); }} className={btn}>
-            <Sparkles size={16} strokeWidth={1.5} /> Load demo
+          <button type="button" onClick={loadDemo} className={`${btn} ${confirmDemo ? 'text-on-primary bg-primary border-primary' : ''}`}>
+            <Sparkles size={16} strokeWidth={1.5} /> {confirmDemo ? 'Click again to replace your data' : 'Load demo'}
           </button>,
         )}
         {row(
           'Clear all data',
-          <button type="button" onClick={() => setConfirmClear((c) => !c)} className={`${btn} ${confirmClear ? 'text-on-primary bg-primary border-primary' : ''}`}>
+          <button type="button" onClick={() => { setConfirmDemo(false); setConfirmClear((c) => !c); }} className={`${btn} ${confirmClear ? 'text-on-primary bg-primary border-primary' : ''}`}>
             <Trash2 size={16} strokeWidth={1.5} /> {confirmClear ? 'Click again to confirm' : 'Clear data'}
           </button>,
         )}
@@ -144,6 +159,11 @@ export default function DataSettings() {
             <li>Workouts: {preview.workouts?.length ?? 0}</li>
             <li>Program: {preview.program ? preview.program.title : '—'}</li>
           </ul>
+          {hasData ? (
+            <p className="type-body-sm text-ink-soft mt-3">
+              Applying this replaces your current athlete, sessions, workouts and program.
+            </p>
+          ) : null}
           <div className="flex gap-3 mt-4">
             <button type="button" onClick={confirmImport} className="h-[50px] px-6 rounded-md type-button text-on-primary bg-primary">
               Apply import

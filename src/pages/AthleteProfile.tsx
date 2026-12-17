@@ -53,6 +53,10 @@ export default function AthleteProfile() {
   const athlete = useStore((s) => s.athlete);
   const setAthlete = useStore((s) => s.setAthlete);
   const loadDemo = useStore((s) => s.loadDemo);
+  const hasData = useStore(
+    (s) => s.athlete !== null || s.sessions.length > 0 || s.workouts.length > 0 || s.program !== null,
+  );
+  const [confirmDemo, setConfirmDemo] = useState(false);
 
   const [name, setName] = useState(athlete?.name ?? '');
   const [sport, setSport] = useState<Sport>(athlete?.sport ?? 'volleyball');
@@ -221,12 +225,16 @@ export default function AthleteProfile() {
           <button
             type="button"
             onClick={() => {
-              loadDemo();
-              navigate('/lab');
+              if (!hasData || confirmDemo) {
+                loadDemo();
+                navigate('/lab');
+              } else {
+                setConfirmDemo(true);
+              }
             }}
-            className="h-[60px] px-6 rounded-md type-button-link text-ink-subtle hover:text-ink"
+            className={`h-[60px] px-6 rounded-md type-button-link ${confirmDemo ? 'text-primary' : 'text-ink-subtle hover:text-ink'}`}
           >
-            Load demo athlete
+            {confirmDemo ? 'Click again to replace your data' : 'Load demo athlete'}
           </button>
         </div>
       </div>

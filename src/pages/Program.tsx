@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useStore } from '../lib/storage';
+import { useStore, todayISO } from '../lib/storage';
 import { collectDeficitMetrics, runDeficitAnalysis } from '../lib/deficitEngine';
 import { generateProgram, programFocusLabel } from '../lib/programGenerator';
 import type { ExerciseBlock, Session, Workout } from '../lib/types';
@@ -52,7 +52,7 @@ export default function Program() {
   const sendToGym = (s: Session) => {
     const workout: Workout = {
       id: `wk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
-      date: new Date().toISOString().slice(0, 10),
+      date: todayISO(),
       title: s.title,
       blocks: s.blocks.map((b) => ({ ...b })),
       notes: `From program: ${programFocusLabel(focus)}`,

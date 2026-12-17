@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip } from 'recharts';
 import { motion, useReducedMotion } from 'framer-motion';
+import { Trash2 } from 'lucide-react';
 import { useStore } from '../lib/storage';
 import { collectDeficitMetrics, runDeficitAnalysis } from '../lib/deficitEngine';
 import { MetricKeys } from '../lib/types';
@@ -18,6 +19,8 @@ export default function Results() {
   const navigate = useNavigate();
   const athlete = useStore((s) => s.athlete);
   const sessions = useStore((s) => s.sessions);
+  const deleteSession = useStore((s) => s.deleteSession);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const reduce = useReducedMotion();
 
   const metrics = useMemo(() => collectDeficitMetrics(sessions, athlete), [sessions, athlete]);
@@ -228,7 +231,29 @@ export default function Results() {
                     <p className="type-title text-ink">{s.testId.replace('-', ' ')}</p>
                     <p className="type-body-sm text-ink-muted">{s.date}</p>
                   </div>
-                  <span className="type-body text-ink-soft shrink-0">{primary}</span>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="type-body text-ink-soft">{primary}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (confirmId === s.id) {
+                          deleteSession(s.id);
+                          setConfirmId(null);
+                        } else {
+                          setConfirmId(s.id);
+                        }
+                      }}
+                      aria-label={confirmId === s.id ? 'Confirm delete session' : 'Delete session'}
+                      className={`h-[38px] px-3 rounded-md border type-button-link inline-flex items-center gap-1.5 transition-colors ${
+                        confirmId === s.id
+                          ? 'border-primary bg-primary text-on-primary'
+                          : 'border-hairline text-ink-inactive hover:border-ink hover:text-ink'
+                      }`}
+                    >
+                      <Trash2 size={15} strokeWidth={1.5} />
+                      {confirmId === s.id ? 'Confirm' : null}
+                    </button>
+                  </div>
                 </div>
               );
             })}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format, subDays } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from 'recharts';
-import { useStore } from '../lib/storage';
+import { useStore, todayISO } from '../lib/storage';
 import { EXERCISES, CATEGORY_LABELS } from '../data/exercises';
 import type { ExerciseCategory } from '../data/exercises';
 import type { ExerciseBlock, Workout } from '../lib/types';
@@ -20,8 +20,6 @@ const parseNum = (s?: string): number | null => {
 const categoryOf = (name: string): ExerciseCategory =>
   EXERCISES.find((e) => e.name.toLowerCase() === name.toLowerCase())?.category ?? 'strength';
 
-const today = () => format(new Date(), 'yyyy-MM-dd');
-
 export default function GymTracker() {
   const navigate = useNavigate();
   const workouts = useStore((s) => s.workouts);
@@ -37,7 +35,7 @@ export default function GymTracker() {
 
   // logger
   const [title, setTitle] = useState('Today\'s session');
-  const [date, setDate] = useState(today());
+  const [date, setDate] = useState(todayISO());
   const [blocks, setBlocks] = useState<ExerciseBlock[]>([]);
   const [logSaved, setLogSaved] = useState(false);
 

@@ -90,16 +90,12 @@ export function runDeficitAnalysis(metrics: DeficitMetrics): {
   }
 
   // 3. Reactive / stiffness
-  if (
-    (metrics.djRsi !== undefined && metrics.djRsi < 1.0) ||
-    (metrics.djContactTimeMs !== undefined && metrics.djContactTimeMs > 250)
-  ) {
-    const rsi = metrics.djRsi;
-    const ct = metrics.djContactTimeMs;
-    const ev =
-      rsi !== undefined
-        ? `Drop-jump RSI is ${rsi.toFixed(2)} m/s — below the 1.0 "low reactive strength" mark.`
-        : `Drop-jump ground contact time is ${Math.round(ct!)} ms — above the 250 ms fast-SSC target.`;
+  const lowReactiveRsi = metrics.djRsi !== undefined && metrics.djRsi < 1.0;
+  const slowContact = metrics.djContactTimeMs !== undefined && metrics.djContactTimeMs > 250;
+  if (lowReactiveRsi || slowContact) {
+    const ev = lowReactiveRsi
+      ? `Drop-jump RSI is ${metrics.djRsi!.toFixed(2)} m/s — below the 1.0 "low reactive strength" mark.`
+      : `Drop-jump ground contact time is ${Math.round(metrics.djContactTimeMs!)} ms — above the 250 ms fast-SSC target.`;
     results.push(
       S(
         2,
@@ -109,7 +105,7 @@ export function runDeficitAnalysis(metrics: DeficitMetrics): {
           'Reactive / stiffness deficit',
           ev,
           'Pogo and ankle-stiffness work, low-box depth jumps, short-contact hops, and RSI-focused sessions.',
-          rsi !== undefined ? 80 : 75,
+          lowReactiveRsi ? 80 : 75,
         ),
       ),
     );

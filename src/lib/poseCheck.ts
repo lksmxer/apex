@@ -349,10 +349,10 @@ export async function analysePoseVideo(
     });
     const duration = video.duration;
     if (!Number.isFinite(duration) || duration <= 0) throw new Error('Could not read the video length.');
-    if (duration > 90) throw new Error('That clip is too long. Trim it to one swing (under 90 s) and try again.');
+    if (duration > 20) throw new Error('That clip is too long. Trim it to one swing (under 20 s) and try again.');
     const frames: PoseFrame[] = [];
 
-    // Deterministic sampling: 10 frames a second, capped at 200 (20 s). Seeking plus one landmark
+    // Deterministic sampling: 10 frames a second, 200 frames cover the whole clip (20 s). Seeking plus one landmark
     // pass per sample is predictable on any device and keeps the timestamps exact.
     const fps = 10;
     const from = Math.max(0, Math.min(opts.fromSec ?? 0, duration));

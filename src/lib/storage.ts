@@ -2,6 +2,7 @@
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { format } from 'date-fns';
 import type {
   AthleteProfile,
   JumpSession,
@@ -30,6 +31,9 @@ export interface AppState {
   loadDemo: () => void;
   clearAll: () => void;
 }
+
+/** Local calendar date (not UTC) for sessions and workouts, so evening tests stay on today's date. */
+export const todayISO = (): string => format(new Date(), 'yyyy-MM-dd');
 
 const storage = () => {
   try {
@@ -125,14 +129,70 @@ export function exportJson(state: AppState): string {
   return JSON.stringify(exportSnapshot(state), null, 2);
 }
 
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const isFiniteNumber = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v);
+
 export function validateImport(data: unknown): { ok: boolean; reason?: string; payload?: ExportPayload } {
-  if (typeof data !== 'object' || data === null) return { ok: false, reason: 'Not a valid JSON object.' };
-  const p = data as Partial<ExportPayload>;
+  if (!isObj(data)) return { ok: false, reason: 'Not a valid JSON object.' };
+  const p = data as Record<string, unknown>;
   if (p.app !== 'apex-vertical-jump-lab') return { ok: false, reason: 'Not an APEX export file.' };
+  if (typeof p.schemaVersion === 'number' && p.schemaVersion > SCHEMA_VERSION) {
+    return { ok: false, reason: `This file was exported by a newer version (schema ${p.schemaVersion}).` };
+  }
   if (!Array.isArray(p.sessions) || !Array.isArray(p.workouts)) {
     return { ok: false, reason: 'Export is missing sessions or workouts.' };
   }
-  return { ok: true, payload: p as ExportPayload };
+  if (
+    p.athlete !== undefined &&
+    p.athlete !== null &&
+    (!isObj(p.athlete) || typeof p.athlete.name !== 'string')
+  ) {
+    return { ok: false, reason: 'The athlete in this file is malformed.' };
+  }
+  for (const s of p.sessions) {
+    if (
+      !isObj(s) ||
+      typeof s.id !== 'string' ||
+      typeof s.testId !== 'string' ||
+      typeof s.date !== 'string' ||
+      !isObj(s.metrics) ||
+      !Object.values(s.metrics).every(isFiniteNumber)
+    ) {
+      return { ok: false, reason: 'A session in this file is malformed.' };
+    }
+  }
+  for (const w of p.workouts) {
+    if (
+      !isObj(w) ||
+      typeof w.id !== 'string' ||
+      typeof w.title !== 'string' ||
+      typeof w.date !== 'string' ||
+      !Array.isArray(w.blocks) ||
+      !w.blocks.every((b) => isObj(b) && typeof b.id === 'string' && typeof b.name === 'string')
+    ) {
+      return { ok: false, reason: 'A workout in this file is malformed.' };
+    }
+  }
+  if (p.program !== undefined && p.program !== null) {
+    const g = p.program;
+    if (
+      !isObj(g) ||
+      typeof g.title !== 'string' ||
+      !Array.isArray(g.weeks) ||
+      g.weeks.length === 0 ||
+      !g.weeks.every(
+        (wk) =>
+          isObj(wk) &&
+          Array.isArray(wk.sessions) &&
+          wk.sessions.every((se) => isObj(se) && Array.isArray(se.blocks)),
+      )
+    ) {
+      return { ok: false, reason: 'The program in this file is malformed.' };
+    }
+  }
+  return { ok: true, payload: data as unknown as ExportPayload };
 }
 
 export function applyImport(payload: ExportPayload) {
@@ -179,8 +239,10 @@ export function workoutsToCsvRows(workouts: Workout[]): CsvRow[] {
 }
 
 const csvEscape = (v: string): string => {
-  if (/[",\n]/.test(v)) return `"${v.replace(/"/g, '""')}"`;
-  return v;
+  // A cell starting with = + - @ can run as a formula in Excel; a leading apostrophe keeps it text.
+  const safe = /^[=+\-@]/.test(v) ? `'${v}` : v;
+  if (/[",\n]/.test(safe)) return `"${safe.replace(/"/g, '""')}"`;
+  return safe;
 };
 
 export function toCsv(rows: CsvRow[]): string {
