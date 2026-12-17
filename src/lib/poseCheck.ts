@@ -265,6 +265,8 @@ interface LandmarkerLike {
 }
 
 let landmarkerPromise: Promise<LandmarkerLike> | null = null;
+// MediaPipe needs strictly increasing timestamps for the lifetime of a landmarker, even across clips.
+let lastPoseTs = 0;
 
 /** Load the pose landmarker from the vendored files under /pose (WASM; ~24 MB, all local). */
 export function loadPoseLandmarker(): Promise<LandmarkerLike> {
@@ -342,55 +344,22 @@ export async function analysePoseVideo(
     if (duration > 90) throw new Error('That clip is too long. Trim it to one swing (under 90 s) and try again.');
     const frames: PoseFrame[] = [];
 
-    if (typeof video.requestVideoFrameCallback === 'function') {
-      video.playbackRate = 1;
-      await new Promise<void>((resolve, reject) => {
-        let finished = false;
-        const finish = () => {
-          if (finished) return;
-          finished = true;
-          video.removeEventListener('ended', finish);
-          try {
-            video.pause();
-          } catch {
-            /* ignore */
-          }
-          resolve();
-        };
-        const onFrame = (_now: number, meta: VideoFrameCallbackMetadata) => {
-          if (finished) return;
-          try {
-            const res = landmarker.detectForVideo(video, Math.round(meta.mediaTime * 1000));
-            const lm = res.landmarks?.[0];
-            if (lm && lm.length >= 29) {
-              frames.push({ t: meta.mediaTime, pts: lm.map((p) => ({ x: p.x, y: p.y, v: p.v })) });
-            }
-          } catch {
-            /* skip a bad frame */
-          }
-          onProgress?.(Math.min(meta.mediaTime, duration), duration);
-          if (video.ended || frames.length >= 420) {
-            finish();
-            return;
-          }
-          video.requestVideoFrameCallback(onFrame);
-        };
-        video.addEventListener('error', () => reject(new Error('Could not play this video.')), { once: true });
-        video.requestVideoFrameCallback(onFrame);
-        video.play().catch(() => reject(new Error('The browser blocked video playback for this check.')));
-      });
-    } else {
-      // Fallback: step through the clip at 12 frames a second.
-      const step = 1 / 12;
-      const total = Math.min(420, Math.max(1, Math.ceil(duration / step)));
-      for (let i = 0; i < total; i++) {
-        const t = Math.min(i * step, Math.max(0, duration - 0.001));
-        await seekTo(video, t);
-        const res = landmarker.detectForVideo(video, Math.round(t * 1000));
+    // Deterministic sampling: 10 frames a second, capped at 200 (20 s). Seeking plus one landmark
+    // pass per sample is predictable on any device and keeps the timestamps exact.
+    const fps = 10;
+    const total = Math.min(200, Math.max(1, Math.ceil(duration * fps)));
+    for (let i = 0; i < total; i++) {
+      const t = Math.min(i / fps, Math.max(0, duration - 0.001));
+      await seekTo(video, t);
+      try {
+        lastPoseTs = Math.max(lastPoseTs + 1, Math.round(t * 1000));
+        const res = landmarker.detectForVideo(video, lastPoseTs);
         const lm = res.landmarks?.[0];
         if (lm && lm.length >= 29) frames.push({ t, pts: lm.map((p) => ({ x: p.x, y: p.y, v: p.v })) });
-        onProgress?.(t, duration);
+      } catch {
+        /* skip a bad frame */
       }
+      onProgress?.(t, duration);
     }
 
     if (frames.length < 3) {
