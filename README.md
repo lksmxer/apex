@@ -15,7 +15,7 @@ A browser-based vertical-jump measurement, deficit-diagnosis and training tool f
 
 ## 🎨 Design system
 
-- **Landing page** — centred hero with a live Jump Lab result window, the app frame (test list beside the open report), four feature cards with working UI fragments, the deficit-report split, a statement moment that lights up on scroll, an open FAQ, and a lit-ground close. Source: `src/landing/landing.html` + `src/landing/landing.css`, mounted by `src/pages/Landing.tsx`.
+- **Landing page** — centred hero with a live Jump Lab result window, the app frame (test list beside the open report), four feature cards whose mocks show the demo athlete's real results, limiter, program settings and gym PRs (guarded by `src/landing/landingContent.test.ts`), the deficit-report split, a statement moment that lights up on scroll, an open FAQ, and a lit-ground close. Source: `src/landing/landing.html` + `src/landing/landing.css`, mounted by `src/pages/Landing.tsx`.
 - **App screens** — every route (`#/athlete`, `#/lab`, `#/results`, `#/program`, `#/spike`, `#/gym`, `#/data`) uses the same theme through the CSS tokens and type classes in `src/styles/globals.css`; change a token there and the whole app follows.
 
 ## ✨ Features
@@ -38,7 +38,7 @@ A browser-based vertical-jump measurement, deficit-diagnosis and training tool f
 git clone https://github.com/lksmxer/apex.git
 cd apex
 
-# Install dependencies (Node 20+ recommended)
+# Install dependencies (Node 22.12+ or 24/26)
 npm install
 
 # Start the local dev server
@@ -84,15 +84,19 @@ text
 apex/
 ├─ DESIGN.md                     # Design language specification
 ├─ src/
-│  ├─ components/                # Hero, Tabs, BottomBar, MediaFrame...
+│  ├─ components/                # SectionHeader, BottomActionBar, MetricCard, RhythmTrainer, SpikeVideoChecks
+│  ├─ landing/                   # Landing page markup, CSS and content test
 │  ├─ lib/
 │  │  ├─ formulas.ts             # Flight time, RSI, SSC, e1RM
 │  │  ├─ deficitEngine.ts        # Rule-based diagnosis
 │  │  └─ programGenerator.ts     # 4/6/8-week block builder
 │  ├─ pages/                     # Landing, JumpLab, Results, SpikeLab, GymTracker
 │  └─ data/                      # Jump tests, exercises, drills
+├─ public/
+│  ├─ assets/                    # Vendored taste-skill runtime, trimmed to what the page loads
+│  └─ pose/                      # Vendored MediaPipe Pose Landmarker runtime and model
 ├─ android/                      # Capacitor native project
-└─ .github/workflows/            # Deploy Web (Pages) + Build Android (APK)
+└─ .github/workflows/            # Deploy Web (Pages) + Build Android (APK) + OpenSSF Scorecard
 </details><details> <summary><strong>⚠️ Known Limitations (click to expand)</strong></summary>
 Flight-time jump height is an estimate and can overestimate when landing with flexed knees. Film at ≥120 fps and land in the same extended position.
 
