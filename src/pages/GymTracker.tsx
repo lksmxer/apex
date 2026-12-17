@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format, subDays } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from 'recharts';
-import { useStore, todayISO } from '../lib/storage';
+import { useStore, todayISO, normalizeSets } from '../lib/storage';
 import { EXERCISES, CATEGORY_LABELS } from '../data/exercises';
 import type { ExerciseCategory } from '../data/exercises';
 import type { ExerciseBlock, Workout } from '../lib/types';
@@ -80,7 +80,13 @@ export default function GymTracker() {
     const last = [...workouts].sort((a, b) => b.date.localeCompare(a.date))[0];
     if (last) {
       setTitle(last.title);
-      setBlocks(last.blocks.map((b) => ({ ...b, id: `nb-${Math.random().toString(36).slice(2, 8)}` })));
+      setBlocks(
+        last.blocks.map((b) => ({
+          ...b,
+          id: `nb-${Math.random().toString(36).slice(2, 8)}`,
+          sets: normalizeSets(b.sets),
+        })),
+      );
     }
   };
 

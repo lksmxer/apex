@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 // Node 26 exposes an experimental global localStorage that warns when touched; Node 20/22 have none.
 Object.defineProperty(globalThis, 'localStorage', { value: undefined, configurable: true });
-const { toCsv, todayISO, validateImport, workoutsToCsvRows } = await import('./storage');
+const { applyImport, normalizeSets, toCsv, todayISO, useStore, validateImport, workoutsToCsvRows } =
+  await import('./storage');
 
 const validPayload = () => ({
   app: 'apex-vertical-jump-lab',
@@ -123,6 +124,21 @@ describe('validateImport', () => {
     expect(validateImport(c).ok).toBe(false);
   });
 
+  it('accepts null optional athlete numbers from older exports and drops them on apply', () => {
+    const p = validPayload() as any;
+    p.athlete.heightCm = 190.5;
+    p.athlete.standingReachCm = null;
+    p.athlete.bodyMassKg = null;
+    const r = validateImport(p);
+    expect(r.ok).toBe(true);
+    applyImport(r.payload!);
+    const a = useStore.getState().athlete!;
+    expect(a.heightCm).toBe(190.5);
+    expect(a.standingReachCm).toBeUndefined();
+    expect(a.bodyMassKg).toBeUndefined();
+    expect(JSON.stringify(a)).not.toContain(':null');
+  });
+
   it('rejects an athlete with an unknown sport, experience or handedness', () => {
     const a = validPayload() as any;
     a.athlete.sport = 'golf';
@@ -202,7 +218,39 @@ describe('validateImport', () => {
   });
 });
 
+describe('normalizeSets', () => {
+  it('keeps whole counts 1..100 and drops anything else', () => {
+    expect(normalizeSets(2)).toBe(2);
+    expect(normalizeSets(100)).toBe(100);
+    for (const bad of [0, -1, 1.5, 1e9, '3', null, undefined, NaN]) {
+      expect(normalizeSets(bad), String(bad)).toBeUndefined();
+    }
+  });
+});
+
 describe('CSV export', () => {
+  it('falls back to one row for legacy zero or negative sets instead of dropping the exercise', () => {
+    const rows = workoutsToCsvRows([
+      {
+        id: 'w',
+        date: '2026-12-01',
+        title: 't',
+        blocks: [
+          { id: 'b1', name: 'Squat', sets: 0 },
+          { id: 'b2', name: 'Row', sets: -1 },
+        ],
+      },
+    ]);
+    expect(rows).toHaveLength(2);
+  });
+
+  it('falls back to one row for a huge legacy sets value instead of looping', () => {
+    const rows = workoutsToCsvRows([
+      { id: 'w', date: '2026-12-01', title: 't', blocks: [{ id: 'b1', name: 'Squat', sets: 1e9 }] },
+    ]);
+    expect(rows).toHaveLength(1);
+  });
+
   it('expands one row per set', () => {
     const rows = workoutsToCsvRows([
       {

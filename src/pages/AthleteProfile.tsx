@@ -68,10 +68,11 @@ export default function AthleteProfile() {
   const [handedness, setHandedness] = useState<'left' | 'right'>(athlete?.handedness ?? 'right');
 
   const save = () => {
-    // Only store real numbers; text like "190,5" would become NaN and export as null.
+    // Only store real numbers; a comma decimal such as "190,5" is read as 190.5, other text is dropped.
     const num = (s: string): number | undefined => {
-      const n = Number(s);
-      return s.trim() !== '' && Number.isFinite(n) ? n : undefined;
+      const raw = s.trim().replace(',', '.');
+      const n = Number(raw);
+      return raw !== '' && Number.isFinite(n) ? n : undefined;
     };
     const profile: AthleteProfile = {
       id: athlete?.id ?? `ath-${Date.now().toString(36)}`,

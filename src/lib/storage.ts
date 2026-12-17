@@ -5,6 +5,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { format } from 'date-fns';
 import type {
   AthleteProfile,
+  ExerciseBlock,
   JumpSession,
   Program,
   Settings,
@@ -34,6 +35,42 @@ export interface AppState {
 
 /** Local calendar date (not UTC) for sessions and workouts, so evening tests stay on today's date. */
 export const todayISO = (): string => format(new Date(), 'yyyy-MM-dd');
+
+/** Whole set counts 1..100 only; older builds could store decimals, negatives or huge values. */
+export const normalizeSets = (sets: unknown): number | undefined =>
+  typeof sets === 'number' && Number.isInteger(sets) && sets >= 1 && sets <= 100 ? sets : undefined;
+
+// Older builds stored NaN as null when a profile number was not numeric.
+const normalizeAthlete = (a: AthleteProfile | null | undefined): AthleteProfile | null =>
+  a
+    ? {
+        ...a,
+        heightCm: a.heightCm ?? undefined,
+        standingReachCm: a.standingReachCm ?? undefined,
+        bodyMassKg: a.bodyMassKg ?? undefined,
+      }
+    : null;
+
+const normalizeBlocks = (blocks: ExerciseBlock[]): ExerciseBlock[] =>
+  blocks.map((b) => ({ ...b, sets: normalizeSets(b.sets) }));
+
+const normalizeWorkouts = (workouts: Workout[]): Workout[] =>
+  workouts.map((w) => (Array.isArray(w.blocks) ? { ...w, blocks: normalizeBlocks(w.blocks) } : w));
+
+const normalizeProgram = (program: Program | null): Program | null =>
+  program && Array.isArray(program.weeks)
+    ? {
+        ...program,
+        weeks: program.weeks.map((w) => ({
+          ...w,
+          sessions: Array.isArray(w.sessions)
+            ? w.sessions.map((se) =>
+                Array.isArray(se.blocks) ? { ...se, blocks: normalizeBlocks(se.blocks) } : se,
+              )
+            : w.sessions,
+        })),
+      }
+    : program;
 
 const storage = () => {
   try {
@@ -95,6 +132,16 @@ export const useStore = create<AppState>()(
         void version;
         return persisted as unknown as AppState;
       },
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<AppState>;
+        return {
+          ...current,
+          ...p,
+          athlete: p.athlete === undefined ? current.athlete : normalizeAthlete(p.athlete),
+          workouts: Array.isArray(p.workouts) ? normalizeWorkouts(p.workouts) : current.workouts,
+          program: p.program === undefined ? current.program : normalizeProgram(p.program),
+        };
+      },
     },
   ),
 );
@@ -142,7 +189,7 @@ const WEEK_THEMES = ['accumulation', 'intensification', 'realization', 'deload']
 
 const isOptionalString = (v: unknown): boolean => v === undefined || typeof v === 'string';
 // A whole set count: 0 or negative would drop the block from CSV export, a huge value would loop.
-const isSetCount = (v: unknown): boolean => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 100;
+const isSetCount = (v: unknown): boolean => normalizeSets(v) !== undefined;
 
 const isBlock = (b: unknown): boolean =>
   isObj(b) &&
@@ -177,9 +224,9 @@ export function validateImport(data: unknown): { ok: boolean; reason?: string; p
       typeof a.createdAt !== 'string' ||
       (a.position !== undefined && typeof a.position !== 'string') ||
       (a.handedness !== undefined && !oneOf(a.handedness, HANDEDNESS)) ||
-      (a.heightCm !== undefined && !isFiniteNumber(a.heightCm)) ||
-      (a.standingReachCm !== undefined && !isFiniteNumber(a.standingReachCm)) ||
-      (a.bodyMassKg !== undefined && !isFiniteNumber(a.bodyMassKg))
+      (a.heightCm !== undefined && a.heightCm !== null && !isFiniteNumber(a.heightCm)) ||
+      (a.standingReachCm !== undefined && a.standingReachCm !== null && !isFiniteNumber(a.standingReachCm)) ||
+      (a.bodyMassKg !== undefined && a.bodyMassKg !== null && !isFiniteNumber(a.bodyMassKg))
     ) {
       return { ok: false, reason: 'The athlete in this file is malformed.' };
     }
@@ -258,10 +305,10 @@ export function validateImport(data: unknown): { ok: boolean; reason?: string; p
 
 export function applyImport(payload: ExportPayload) {
   useStore.setState({
-    athlete: payload.athlete ?? null,
+    athlete: normalizeAthlete(payload.athlete ?? null),
     sessions: payload.sessions ?? [],
-    workouts: payload.workouts ?? [],
-    program: payload.program ?? null,
+    workouts: normalizeWorkouts(payload.workouts ?? []),
+    program: normalizeProgram(payload.program ?? null),
     settings: payload.settings ?? { units: 'metric', schemaVersion: SCHEMA_VERSION },
   });
 }
@@ -282,7 +329,7 @@ export function workoutsToCsvRows(workouts: Workout[]): CsvRow[] {
   const rows: CsvRow[] = [];
   for (const w of workouts) {
     for (const b of w.blocks) {
-      const setCount = b.sets ?? 1;
+      const setCount = normalizeSets(b.sets) ?? 1;
       for (let i = 1; i <= setCount; i++) {
         rows.push({
           date: w.date,
