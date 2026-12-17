@@ -147,6 +147,14 @@ describe('validateImport', () => {
     expect(validateImport(c).ok).toBe(false);
   });
 
+  it('rejects a block with zero, negative or huge sets', () => {
+    for (const sets of [-1, 0, 1e9, 2.5]) {
+      const p = validPayload() as any;
+      p.workouts[0].blocks[0].sets = sets;
+      expect(validateImport(p).ok, `sets ${sets}`).toBe(false);
+    }
+  });
+
   it('rejects a workout with non-numeric readiness or non-string notes', () => {
     const a = validPayload() as any;
     a.workouts[0].readiness = 'high';

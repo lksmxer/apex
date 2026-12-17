@@ -141,12 +141,14 @@ const HANDEDNESS = ['left', 'right'];
 const WEEK_THEMES = ['accumulation', 'intensification', 'realization', 'deload'];
 
 const isOptionalString = (v: unknown): boolean => v === undefined || typeof v === 'string';
+// A whole set count: 0 or negative would drop the block from CSV export, a huge value would loop.
+const isSetCount = (v: unknown): boolean => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 100;
 
 const isBlock = (b: unknown): boolean =>
   isObj(b) &&
   typeof b.id === 'string' &&
   typeof b.name === 'string' &&
-  (b.sets === undefined || isFiniteNumber(b.sets)) &&
+  (b.sets === undefined || isSetCount(b.sets)) &&
   isOptionalString(b.reps) &&
   isOptionalString(b.load) &&
   isOptionalString(b.rpe) &&
