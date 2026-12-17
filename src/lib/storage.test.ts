@@ -147,6 +147,23 @@ describe('validateImport', () => {
     expect(validateImport(c).ok).toBe(false);
   });
 
+  it('rejects a workout with non-numeric readiness or non-string notes', () => {
+    const a = validPayload() as any;
+    a.workouts[0].readiness = 'high';
+    expect(validateImport(a).ok).toBe(false);
+    const b = validPayload() as any;
+    b.workouts[0].notes = {};
+    expect(validateImport(b).ok).toBe(false);
+  });
+
+  it('rejects a program week with an unknown theme', () => {
+    const p = validPayload() as any;
+    p.program.weeks[0].theme = 'peak';
+    const r = validateImport(p);
+    expect(r.ok).toBe(false);
+    expect(r.reason).toMatch(/program/i);
+  });
+
   it('rejects session metrics that are not numbers', () => {
     const p = validPayload() as any;
     p.sessions[0].metrics = { jumpHeightCm: '40' };

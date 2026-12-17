@@ -138,6 +138,7 @@ const oneOf = (v: unknown, values: readonly string[]): boolean => typeof v === '
 const SPORTS = ['volleyball', 'basketball', 'other'];
 const EXPERIENCES = ['novice', 'intermediate', 'advanced'];
 const HANDEDNESS = ['left', 'right'];
+const WEEK_THEMES = ['accumulation', 'intensification', 'realization', 'deload'];
 
 const isOptionalString = (v: unknown): boolean => v === undefined || typeof v === 'string';
 
@@ -199,6 +200,8 @@ export function validateImport(data: unknown): { ok: boolean; reason?: string; p
       typeof w.id !== 'string' ||
       typeof w.title !== 'string' ||
       typeof w.date !== 'string' ||
+      (w.readiness !== undefined && !isFiniteNumber(w.readiness)) ||
+      (w.notes !== undefined && typeof w.notes !== 'string') ||
       !Array.isArray(w.blocks) ||
       !w.blocks.every(isBlock)
     ) {
@@ -218,7 +221,7 @@ export function validateImport(data: unknown): { ok: boolean; reason?: string; p
         (wk) =>
           isObj(wk) &&
           typeof wk.index === 'number' &&
-          typeof wk.theme === 'string' &&
+          oneOf(wk.theme, WEEK_THEMES) &&
           Array.isArray(wk.sessions) &&
           wk.sessions.every(
             (se) =>
