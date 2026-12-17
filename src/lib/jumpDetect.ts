@@ -103,7 +103,10 @@ export function flightsFromSeries(
     // so the chip, the live number and the stored session always agree.
     const frameMs = (flightFrames / fps) * 1000;
     const heightCm = jumpHeightCmFromFlightTimeMs(frameMs);
-    if (flightFrames >= 2 && heightCm >= 4) {
+    // A real vertical jump stays airborne under about 1.2 s (~140 cm); longer lifts are camera moves,
+    // zooms or someone walking, not a jump.
+    const plausible = flightMs <= 1250 && heightCm <= 150;
+    if (flightFrames >= 2 && heightCm >= 4 && plausible) {
       let peak = 0;
       for (let k = i; k <= j; k++) peak = Math.max(peak, lift[k]);
       const takeoffFrame = Math.max(0, Math.floor((tTake / 1000) * fps));

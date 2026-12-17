@@ -59,6 +59,17 @@ describe('findFlightsFromLift', () => {
     lift[11] = 10;
     expect(findFlightsFromLift(lift, 30, 4)).toHaveLength(0);
   });
+
+  it('drops physically impossible flights (longer than 1.2 s — zooms, walks, camera moves)', () => {
+    const lift = new Array(400).fill(0);
+    for (let i = 50; i <= 300; i++) lift[i] = 40; // 251 airborne frames at 30 fps ≈ 8.4 s
+    expect(findFlightsFromLift(lift, 30, 4)).toHaveLength(0);
+    // a real jump in the same clip still passes
+    for (let i = 340; i <= 358; i++) lift[i] = 20; // 19 frames ≈ 0.63 s
+    const ok = findFlightsFromLift(lift, 30, 4);
+    expect(ok).toHaveLength(1);
+    expect(ok[0].takeoffFrame).toBe(339);
+  });
 });
 
 describe('flightsFromSeries with timestamps', () => {
