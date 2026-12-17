@@ -134,7 +134,19 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
 
 const isFiniteNumber = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v);
 
-const isBlock = (b: unknown): boolean => isObj(b) && typeof b.id === 'string' && typeof b.name === 'string';
+const isOptionalString = (v: unknown): boolean => v === undefined || typeof v === 'string';
+
+const isBlock = (b: unknown): boolean =>
+  isObj(b) &&
+  typeof b.id === 'string' &&
+  typeof b.name === 'string' &&
+  (b.sets === undefined || isFiniteNumber(b.sets)) &&
+  isOptionalString(b.reps) &&
+  isOptionalString(b.load) &&
+  isOptionalString(b.rpe) &&
+  isOptionalString(b.rest) &&
+  isOptionalString(b.intent) &&
+  isOptionalString(b.notes);
 
 export function validateImport(data: unknown): { ok: boolean; reason?: string; payload?: ExportPayload } {
   if (!isObj(data)) return { ok: false, reason: 'Not a valid JSON object.' };
@@ -146,12 +158,23 @@ export function validateImport(data: unknown): { ok: boolean; reason?: string; p
   if (!Array.isArray(p.sessions) || !Array.isArray(p.workouts)) {
     return { ok: false, reason: 'Export is missing sessions or workouts.' };
   }
-  if (
-    p.athlete !== undefined &&
-    p.athlete !== null &&
-    (!isObj(p.athlete) || typeof p.athlete.name !== 'string')
-  ) {
-    return { ok: false, reason: 'The athlete in this file is malformed.' };
+  if (p.athlete !== undefined && p.athlete !== null) {
+    const a = p.athlete;
+    if (
+      !isObj(a) ||
+      typeof a.id !== 'string' ||
+      typeof a.name !== 'string' ||
+      typeof a.sport !== 'string' ||
+      typeof a.experience !== 'string' ||
+      typeof a.createdAt !== 'string' ||
+      (a.position !== undefined && typeof a.position !== 'string') ||
+      (a.handedness !== undefined && typeof a.handedness !== 'string') ||
+      (a.heightCm !== undefined && !isFiniteNumber(a.heightCm)) ||
+      (a.standingReachCm !== undefined && !isFiniteNumber(a.standingReachCm)) ||
+      (a.bodyMassKg !== undefined && !isFiniteNumber(a.bodyMassKg))
+    ) {
+      return { ok: false, reason: 'The athlete in this file is malformed.' };
+    }
   }
   for (const s of p.sessions) {
     if (

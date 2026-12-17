@@ -166,6 +166,8 @@ function sessionFor(
   };
   if (has('reactive')) add('reactive');
   else if (has('concentric') || has('force')) add('strength');
+  else if (has('arm-swing') || has('approach')) add('arm-swing');
+  else if (has('conditioning')) add('conditioning');
   else add('power');
   add('power');
   add('strength');

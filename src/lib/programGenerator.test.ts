@@ -55,6 +55,19 @@ describe('generateProgram', () => {
     expect(t).toContain('Strength');
   });
 
+  it('keeps the focus day in a two-day conditioning-only or arm-swing-only plan', () => {
+    expect(titles(generateProgram({ ...base, daysPerWeek: 2, deficitIds: ['conditioning'] }))).toEqual([
+      'Conditioning',
+      'Power',
+    ]);
+    expect(titles(generateProgram({ ...base, daysPerWeek: 2, deficitIds: ['arm-swing'] }))).toContain(
+      'Arm-swing / spike',
+    );
+    expect(titles(generateProgram({ ...base, daysPerWeek: 2, deficitIds: ['approach'] }))).toContain(
+      'Arm-swing / spike',
+    );
+  });
+
   it('changes the plan with experience (sets and squat reps)', () => {
     const first = (p: ProgramType, title: string) => p.weeks[0].sessions.find((s) => s.title === title)!;
     const novice = generateProgram({ ...base, experience: 'novice' });

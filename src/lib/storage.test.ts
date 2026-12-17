@@ -105,6 +105,24 @@ describe('validateImport', () => {
     expect(validateImport(p).ok).toBe(false);
   });
 
+  it('rejects a block whose optional field has the wrong type', () => {
+    const p = validPayload() as any;
+    p.workouts[0].blocks[0].load = {};
+    expect(validateImport(p).ok).toBe(false);
+  });
+
+  it('rejects an athlete with a non-string position, non-string sport or non-numeric height', () => {
+    const a = validPayload() as any;
+    a.athlete.position = 42;
+    expect(validateImport(a).ok).toBe(false);
+    const b = validPayload() as any;
+    b.athlete.sport = {};
+    expect(validateImport(b).ok).toBe(false);
+    const c = validPayload() as any;
+    c.athlete.heightCm = '190';
+    expect(validateImport(c).ok).toBe(false);
+  });
+
   it('rejects session metrics that are not numbers', () => {
     const p = validPayload() as any;
     p.sessions[0].metrics = { jumpHeightCm: '40' };
