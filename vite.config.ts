@@ -4,5 +4,5 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   base: './',
-  server: { watch: { ignored: ['**/.taste-skill/**', '**/shots/**'] } },
+  server: { watch: { ignored: ['**/.taste-skill/**', '**/shots/**', '**/public/pose/**'] } },
 })

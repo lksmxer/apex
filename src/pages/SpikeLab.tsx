@@ -14,6 +14,8 @@ import {
 } from '../lib/spikeScoring';
 import type { ArmSwingStyle, CheckAnswer, MobilityLevel, SpikePosition } from '../lib/spikeScoring';
 import { SectionHeader } from '../components/SectionHeader';
+import SpikeVideoChecks from '../components/SpikeVideoChecks';
+import RhythmTrainer from '../components/RhythmTrainer';
 
 const POSITIONS: { value: SpikePosition; label: string }[] = [
   { value: 'outside', label: 'Outside hitter' },
@@ -219,6 +221,13 @@ export default function SpikeLab() {
         </div>
       </section>
 
+      <SpikeVideoChecks
+        heightCm={num(heightCm)}
+        handedness={athlete?.handedness}
+        onHints={(hints) => setAnswers((a) => ({ ...a, ...hints }))}
+        onApproachHeight={(cm) => setJumpHeight(String(cm))}
+      />
+
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         {/* left: who you are + what we auto-fill */}
         <div className="space-y-6">
@@ -307,6 +316,8 @@ export default function SpikeLab() {
               })}
             </div>
           </Card>
+
+          <RhythmTrainer />
 
           <Card>
             <p className="type-mono text-ink-eyebrow mb-4">Shoulder check</p>
