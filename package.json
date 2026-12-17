@@ -10,29 +10,32 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@capacitor/android": "^9.1.0",
-    "@capacitor/cli": "^9.1.0",
-    "@capacitor/core": "^9.1.0",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
     "date-fns": "^3.6.0",
     "framer-motion": "^15.0.1",
     "lucide-react": "^0.454.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0",
+    "react-router-dom": "^7.18.8",
     "recharts": "^2.13.3",
     "zustand": "^4.5.5"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
-    "@types/node": "^20.17.6",
+    "@types/node": "^22.20.8",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.3",
+    "@vitejs/plugin-react": "^6.3.1",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
     "typescript": "^5.6.3",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "node-html-parser": "^9.0.22"
   }
 }
