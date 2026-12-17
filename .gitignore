@@ -11,3 +11,8 @@ npm-debug.log*
 *.keystore
 keystore.txt
 *.jks
+# local redesign artefacts
+.taste-skill/
+shots/
+dist/
+

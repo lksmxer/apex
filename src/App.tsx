@@ -105,10 +105,10 @@ function Shell() {
   const location = useLocation();
   const isLanding = location.pathname === '/';
   return (
-    <>
+    <div className={isLanding ? '' : 'min-h-screen bg-canvas text-ink'}>
       {!isLanding ? <AppHeader /> : null}
       <AnimatedRoutes />
-    </>
+    </div>
   );
 }
 
@@ -116,9 +116,7 @@ export default function App() {
   return (
     <HashRouter>
       <ScrollToTop />
-      <div className="min-h-screen bg-canvas text-ink">
-        <Shell />
-      </div>
+      <Shell />
     </HashRouter>
   );
 }
