@@ -134,6 +134,11 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
 
 const isFiniteNumber = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v);
 
+const oneOf = (v: unknown, values: readonly string[]): boolean => typeof v === 'string' && values.includes(v);
+const SPORTS = ['volleyball', 'basketball', 'other'];
+const EXPERIENCES = ['novice', 'intermediate', 'advanced'];
+const HANDEDNESS = ['left', 'right'];
+
 const isOptionalString = (v: unknown): boolean => v === undefined || typeof v === 'string';
 
 const isBlock = (b: unknown): boolean =>
@@ -164,11 +169,11 @@ export function validateImport(data: unknown): { ok: boolean; reason?: string; p
       !isObj(a) ||
       typeof a.id !== 'string' ||
       typeof a.name !== 'string' ||
-      typeof a.sport !== 'string' ||
-      typeof a.experience !== 'string' ||
+      !oneOf(a.sport, SPORTS) ||
+      !oneOf(a.experience, EXPERIENCES) ||
       typeof a.createdAt !== 'string' ||
       (a.position !== undefined && typeof a.position !== 'string') ||
-      (a.handedness !== undefined && typeof a.handedness !== 'string') ||
+      (a.handedness !== undefined && !oneOf(a.handedness, HANDEDNESS)) ||
       (a.heightCm !== undefined && !isFiniteNumber(a.heightCm)) ||
       (a.standingReachCm !== undefined && !isFiniteNumber(a.standingReachCm)) ||
       (a.bodyMassKg !== undefined && !isFiniteNumber(a.bodyMassKg))
@@ -219,7 +224,10 @@ export function validateImport(data: unknown): { ok: boolean; reason?: string; p
             (se) =>
               isObj(se) &&
               typeof se.id === 'string' &&
+              typeof se.dayLabel === 'string' &&
               typeof se.title === 'string' &&
+              typeof se.intent === 'string' &&
+              isFiniteNumber(se.estimatedMinutes) &&
               Array.isArray(se.blocks) &&
               se.blocks.every(isBlock),
           ),

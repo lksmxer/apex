@@ -123,6 +123,30 @@ describe('validateImport', () => {
     expect(validateImport(c).ok).toBe(false);
   });
 
+  it('rejects an athlete with an unknown sport, experience or handedness', () => {
+    const a = validPayload() as any;
+    a.athlete.sport = 'golf';
+    expect(validateImport(a).ok).toBe(false);
+    const b = validPayload() as any;
+    b.athlete.experience = 'pro';
+    expect(validateImport(b).ok).toBe(false);
+    const c = validPayload() as any;
+    c.athlete.handedness = 'both';
+    expect(validateImport(c).ok).toBe(false);
+  });
+
+  it('rejects a program session whose display fields have the wrong type', () => {
+    const a = validPayload() as any;
+    a.program.weeks[0].sessions[0].dayLabel = {};
+    expect(validateImport(a).ok).toBe(false);
+    const b = validPayload() as any;
+    b.program.weeks[0].sessions[0].intent = {};
+    expect(validateImport(b).ok).toBe(false);
+    const c = validPayload() as any;
+    c.program.weeks[0].sessions[0].estimatedMinutes = '40';
+    expect(validateImport(c).ok).toBe(false);
+  });
+
   it('rejects session metrics that are not numbers', () => {
     const p = validPayload() as any;
     p.sessions[0].metrics = { jumpHeightCm: '40' };
