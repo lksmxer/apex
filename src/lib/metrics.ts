@@ -35,6 +35,8 @@ export const InputKeys = {
   h2: 'h2',
   h3: 'h3',
   hopCount: 'hopCount',
+  firstHopCm: 'firstHopCm',
+  lastHopCm: 'lastHopCm',
   rsiFirst: 'rsiFirst',
   rsiLast: 'rsiLast',
   dropoffPct: 'dropoffPct',
@@ -126,7 +128,8 @@ export function computeTestMetrics(
       ];
       const heights = [inputs[InputKeys.h0], inputs[InputKeys.h1], inputs[InputKeys.h2], inputs[InputKeys.h3]];
       for (let i = 0; i < 4; i++) {
-        const l = num(loads[i]);
+        // The first point is bodyweight: missing load means 0 kg added.
+        const l = i === 0 ? (num(loads[i]) ?? 0) : num(loads[i]);
         const h = num(heights[i]);
         if (l !== undefined && h !== undefined && h > 0) points.push({ loadKg: l, heightCm: h });
       }
@@ -140,10 +143,15 @@ export function computeTestMetrics(
       break;
     }
     case 'repeated-hops': {
+      const firstHop = num(inputs[InputKeys.firstHopCm]);
+      const lastHop = num(inputs[InputKeys.lastHopCm]);
       const first = num(inputs[InputKeys.rsiFirst]);
       const last = num(inputs[InputKeys.rsiLast]);
       const dropoff = num(inputs[InputKeys.dropoffPct]);
-      if (first !== undefined && last !== undefined && first > 0) {
+      if (firstHop !== undefined && lastHop !== undefined && firstHop > 0) {
+        // Height lost across the set — the same drop-off, from heights anyone can measure.
+        out[MetricKeys.dropoffPct] = ((firstHop - lastHop) / firstHop) * 100;
+      } else if (first !== undefined && last !== undefined && first > 0) {
         out[MetricKeys.rsi] = first;
         out[MetricKeys.dropoffPct] = ((first - last) / first) * 100;
       } else if (dropoff !== undefined) {

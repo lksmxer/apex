@@ -21,7 +21,8 @@ A browser-based vertical-jump measurement, deficit-diagnosis and training tool f
 ## ✨ Features
 
 - **Eight Jump Tests** — CMJ, Abalakov, Squat Jump, Drop Jump, Single-Leg, Approach, Loaded, and Repeated Hops.
-- **Video Frame Marking** — Native `<video>` + `requestVideoFrameCallback`, ±1 / ±10 frame stepping, takeoff/landing markers, and live flight-time height calculation.
+- **Video Frame Marking** — Native `<video>` + `requestVideoFrameCallback`, ±1 / ±10 frame stepping, takeoff/landing markers, and live flight-time height calculation. **Automatic detection** finds takeoff, landing, floor contact time (drop jumps) and every hop (repeated hops) from the clip itself, in the browser, with manual markers as the override.
+- **Plain-language inputs** — jump height in centimetres and seconds are the main inputs for every test (heights → drop-off %, rebound height + time on the floor → rebound score); specialist measurements (air time, RSI, flight time) sit under "Other ways to measure".
 - **Deficit Engine** — A rule-based, prioritized diagnosis (strength, elastic, reactive, asymmetry, approach, arm-swing, force, velocity, conditioning) with evidence and interventions.
 - **Program Generator** — 4/6/8-week training blocks built from the deficit profile, sport, position, experience, and equipment; sessions export directly to the gym tracker.
 - **Spike Lab** — Arm-swing recommendation, contact height, approach advantage, and a 0–100 technique score across six dimensions with drill prescriptions.

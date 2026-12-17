@@ -1,4 +1,6 @@
 // The eight jump test definitions: protocol, inputs, cues, faults.
+// Inputs are written for athletes, not labs: ask for jump height (cm) and plain seconds first;
+// specialist measurements (flight time, RSI, drop-off %) sit behind `advanced: true`.
 
 import type { JumpTestId } from '../lib/types';
 
@@ -12,6 +14,10 @@ export interface InputField {
   min?: number;
   options?: { value: string; label: string }[];
   help?: string;
+  /** Specialist measurement: shown under "Other ways to measure" instead of the main fields. */
+  advanced?: boolean;
+  /** Friendlier display unit; the typed value is multiplied by factor before it's stored. */
+  ui?: { unit: string; factor: number; step?: number; placeholder?: string };
 }
 
 export interface JumpTest {
@@ -36,22 +42,29 @@ const n = (
   opts: Partial<InputField> = {},
 ): InputField => ({ key, label, type: 'number', ...opts });
 
-const flightOrHeight: InputField[] = [
-  n('flightTimeMs', 'Flight time', {
-    unit: 'ms',
-    step: 1,
-    min: 0,
-    placeholder: 'e.g. 560',
-    help: 'Total time in the air. From video frame marking or a timing gate.',
-  }),
-  n('jumpHeightCm', 'Or jump height', {
+// Milliseconds are stored, seconds are typed.
+const seconds = { unit: 's', factor: 1000, step: 0.01 };
+
+const jumpHeight = (label = 'Jump height', extra: Partial<InputField> = {}): InputField =>
+  n('jumpHeightCm', label, {
     unit: 'cm',
     step: 0.1,
     min: 0,
     placeholder: 'e.g. 40',
-    help: 'If you already know jump height, enter it directly.',
-  }),
-];
+    help: 'How high you got — from a wall test, an app, or a slow-motion video.',
+    ...extra,
+  });
+
+const airTime = (): InputField =>
+  n('flightTimeMs', 'Air time', {
+    unit: 'ms',
+    ui: { ...seconds, placeholder: 'e.g. 0.56' },
+    step: 1,
+    min: 0,
+    placeholder: 'e.g. 560',
+    advanced: true,
+    help: 'Only if you measured it with a timing gate or jump app. Otherwise just enter jump height.',
+  });
 
 export const JUMP_TESTS: JumpTest[] = [
   {
@@ -65,15 +78,18 @@ export const JUMP_TESTS: JumpTest[] = [
       'Jump as high as possible without pausing.',
       'Land in the same extended position you took off from.',
     ],
-    requiredInputs: flightOrHeight,
+    requiredInputs: [jumpHeight()],
     optionalInputs: [
-      n('timeToTakeoffMs', 'Time to takeoff', {
+      n('timeToTakeoffMs', 'Dip to takeoff', {
         unit: 'ms',
+        ui: { ...seconds, placeholder: 'e.g. 0.70' },
         step: 1,
         min: 0,
         placeholder: 'e.g. 700',
-        help: 'From start of dip to the instant of takeoff — enables RSI-mod.',
+        advanced: true,
+        help: 'From the start of your dip to leaving the floor. Optional — coaches use it for an extra score (RSI-mod).',
       }),
+      airTime(),
     ],
     primaryMetric: 'Jump height',
     primaryUnit: 'cm',
@@ -93,8 +109,8 @@ export const JUMP_TESTS: JumpTest[] = [
       'Reach overhead at the highest point.',
       'Land balanced on two feet.',
     ],
-    requiredInputs: flightOrHeight,
-    optionalInputs: [],
+    requiredInputs: [jumpHeight()],
+    optionalInputs: [airTime()],
     primaryMetric: 'Jump height',
     primaryUnit: 'cm',
     normKey: 'standingVertical',
@@ -112,8 +128,8 @@ export const JUMP_TESTS: JumpTest[] = [
       'Without any countermovement, jump as high as possible.',
       'Land softly and stand up.',
     ],
-    requiredInputs: flightOrHeight,
-    optionalInputs: [],
+    requiredInputs: [jumpHeight()],
+    optionalInputs: [airTime()],
     primaryMetric: 'Jump height',
     primaryUnit: 'cm',
     normKey: 'standingVertical',
@@ -130,22 +146,26 @@ export const JUMP_TESTS: JumpTest[] = [
       'Stand on a 30–40 cm box.',
       'Step (don\u2019t jump) off the box.',
       'Land on both feet and rebound up as quickly as possible.',
-      'Minimize ground contact time.',
+      'Keep your time on the floor as short as you can.',
     ],
     requiredInputs: [
-      n('contactTimeMs', 'Ground contact time', {
+      jumpHeight('Rebound height', {
+        help: 'How high you got on the rebound jump.',
+      }),
+      n('contactTimeMs', 'Time on the floor', {
         unit: 'ms',
+        ui: { ...seconds, placeholder: 'e.g. 0.22' },
         step: 1,
         min: 0,
         placeholder: 'e.g. 220',
-        help: 'Time on the ground between landing and takeoff.',
+        help: 'How long your feet touched the floor before pushing off again — count frames on a slow-motion video, or read it from a jump mat.',
       }),
-      ...flightOrHeight,
     ],
     optionalInputs: [
-      n('boxHeightCm', 'Box height', { unit: 'cm', step: 5, min: 0, placeholder: 'e.g. 35' }),
+      airTime(),
+      n('boxHeightCm', 'Box height', { unit: 'cm', step: 5, min: 0, placeholder: 'e.g. 35', advanced: true }),
     ],
-    primaryMetric: 'RSI',
+    primaryMetric: 'Rebound score',
     primaryUnit: 'm/s',
     normKey: 'rsi',
     supportsVideo: true,
@@ -164,31 +184,46 @@ export const JUMP_TESTS: JumpTest[] = [
       'Repeat for the other leg. Rest fully between sides.',
     ],
     requiredInputs: [
-      n('leftFlightMs', 'Left leg flight time', {
-        unit: 'ms',
-        step: 1,
-        min: 0,
-        placeholder: 'e.g. 400',
-      }),
-      n('rightFlightMs', 'Right leg flight time', {
-        unit: 'ms',
-        step: 1,
-        min: 0,
-        placeholder: 'e.g. 420',
-      }),
-    ],
-    optionalInputs: [
-      n('leftCm', 'Left leg height', { unit: 'cm', step: 0.1, min: 0, placeholder: 'or height' }),
-      n('rightCm', 'Right leg height', { unit: 'cm', step: 0.1, min: 0, placeholder: 'or height' }),
-      n('bilateralCm', 'Bilateral CMJ height', {
+      n('leftCm', 'Left leg jump height', {
         unit: 'cm',
         step: 0.1,
         min: 0,
-        placeholder: 'for bilateral deficit',
-        help: 'Your two-leg CMJ, to compute bilateral deficit index.',
+        placeholder: 'e.g. 32',
+        help: 'How high you got jumping off your left leg.',
+      }),
+      n('rightCm', 'Right leg jump height', {
+        unit: 'cm',
+        step: 0.1,
+        min: 0,
+        placeholder: 'e.g. 34',
+        help: 'How high you got jumping off your right leg.',
       }),
     ],
-    primaryMetric: 'Asymmetry',
+    optionalInputs: [
+      n('leftFlightMs', 'Left leg air time', {
+        unit: 'ms',
+        ui: { ...seconds, placeholder: 'e.g. 0.40' },
+        step: 1,
+        min: 0,
+        advanced: true,
+      }),
+      n('rightFlightMs', 'Right leg air time', {
+        unit: 'ms',
+        ui: { ...seconds, placeholder: 'e.g. 0.42' },
+        step: 1,
+        min: 0,
+        advanced: true,
+      }),
+      n('bilateralCm', 'Two-leg jump height', {
+        unit: 'cm',
+        step: 0.1,
+        min: 0,
+        placeholder: 'e.g. 40',
+        advanced: true,
+        help: 'Optional: your usual two-leg CMJ, to compare the pair against both legs together.',
+      }),
+    ],
+    primaryMetric: 'Side difference',
     primaryUnit: '%',
     normKey: 'asymmetry',
     supportsVideo: true,
@@ -206,15 +241,17 @@ export const JUMP_TESTS: JumpTest[] = [
       'Jump for max height and reach.',
       'Land balanced.',
     ],
-    requiredInputs: flightOrHeight,
+    requiredInputs: [jumpHeight('Approach jump height')],
     optionalInputs: [
-      n('approachSpeedMps', 'Approach speed', {
+      n('approachSpeedMps', 'Run-up speed', {
         unit: 'm/s',
         step: 0.1,
         min: 0,
         placeholder: 'e.g. 3.4',
-        help: 'Optional: timed over 3–5 m before the plant.',
+        advanced: true,
+        help: 'Optional: how fast you ran into the takeoff (for example a 5 m sprint time converted to m/s).',
       }),
+      airTime(),
     ],
     primaryMetric: 'Jump height',
     primaryUnit: 'cm',
@@ -227,26 +264,36 @@ export const JUMP_TESTS: JumpTest[] = [
     id: 'loaded',
     name: 'Loaded Jump',
     shortName: 'Loaded',
-    description: 'CMJ/SJ with added load to build a force–velocity profile.',
+    description: 'Jump with added weight to see how much height you keep.',
     protocolSteps: [
       'Warm up with unloaded jumps.',
-      'Jump with added load at 0%, 20%, 40% and 60% of body mass.',
-      'Record jump height at each load.',
+      'Jump with added weight — a light load (about 20% of body mass) and a heavier one (about 40%).',
+      'Record how high you jump at each weight.',
       'Rest fully between loads.',
     ],
     requiredInputs: [
-      n('load0Kg', 'Load 0 (kg)', { step: 0.5, min: 0, placeholder: '0' }),
-      n('h0', 'Height at load 0', { unit: 'cm', step: 0.1, min: 0, placeholder: 'e.g. 40' }),
-      n('load1Kg', 'Load 1 (kg)', { step: 0.5, min: 0, placeholder: 'e.g. 17' }),
-      n('h1', 'Height at load 1', { unit: 'cm', step: 0.1, min: 0, placeholder: 'e.g. 36' }),
+      n('h0', 'Bodyweight jump height', {
+        unit: 'cm',
+        step: 0.1,
+        min: 0,
+        placeholder: 'e.g. 40',
+        help: 'Your normal jump height with no added weight.',
+      }),
+      n('load1Kg', 'Added weight', { unit: 'kg', step: 0.5, min: 0, placeholder: 'e.g. 17' }),
+      n('h1', 'Jump height with weight', {
+        unit: 'cm',
+        step: 0.1,
+        min: 0,
+        placeholder: 'e.g. 36',
+      }),
     ],
     optionalInputs: [
-      n('load2Kg', 'Load 2 (kg)', { step: 0.5, min: 0, placeholder: 'e.g. 34' }),
-      n('h2', 'Height at load 2', { unit: 'cm', step: 0.1, min: 0, placeholder: 'e.g. 31' }),
-      n('load3Kg', 'Load 3 (kg)', { step: 0.5, min: 0, placeholder: 'e.g. 50' }),
-      n('h3', 'Height at load 3', { unit: 'cm', step: 0.1, min: 0, placeholder: 'e.g. 25' }),
+      n('load2Kg', 'Second added weight', { unit: 'kg', step: 0.5, min: 0, placeholder: 'e.g. 34', advanced: true }),
+      n('h2', 'Jump height at second weight', { unit: 'cm', step: 0.1, min: 0, placeholder: 'e.g. 31', advanced: true }),
+      n('load3Kg', 'Third added weight', { unit: 'kg', step: 0.5, min: 0, placeholder: 'e.g. 50', advanced: true }),
+      n('h3', 'Jump height at third weight', { unit: 'cm', step: 0.1, min: 0, placeholder: 'e.g. 25', advanced: true }),
     ],
-    primaryMetric: 'FV profile',
+    primaryMetric: 'Load profile',
     primaryUnit: 'cm/kg',
     normKey: 'loaded',
     supportsVideo: false,
@@ -257,31 +304,46 @@ export const JUMP_TESTS: JumpTest[] = [
     id: 'repeated-hops',
     name: 'Repeated Hops',
     shortName: 'Repeated hops',
-    description: 'Continuous bilateral hops for reactive endurance.',
+    description: 'Continuous hops for staying power — see how much height you keep.',
     protocolSteps: [
-      'Perform 10–20 continuous bilateral hops.',
-      'Keep contacts as short as possible.',
-      'Record RSI for the first and last few hops.',
-      'Note the drop-off across the set.',
+      'Perform 10–20 continuous hops on the spot.',
+      'Keep each contact short and springy.',
+      'Note how high you jump in the first few hops.',
+      'Note how high you jump in the last few hops — the app works out how much you lost.',
     ],
     requiredInputs: [
-      n('rsiFirst', 'RSI (first hops)', { step: 0.01, min: 0, placeholder: 'e.g. 1.8' }),
-      n('rsiLast', 'RSI (last hops)', { step: 0.01, min: 0, placeholder: 'e.g. 1.4' }),
+      n('firstHopCm', 'Height on first hops', {
+        unit: 'cm',
+        step: 0.1,
+        min: 0,
+        placeholder: 'e.g. 41',
+        help: 'How high you jumped in the first 2–3 hops of the set.',
+      }),
+      n('lastHopCm', 'Height on last hops', {
+        unit: 'cm',
+        step: 0.1,
+        min: 0,
+        placeholder: 'e.g. 32',
+        help: 'How high you jumped in the final hops of the set.',
+      }),
     ],
     optionalInputs: [
-      n('hopCount', 'Hop count', { step: 1, min: 1, placeholder: 'e.g. 15' }),
-      n('dropoffPct', 'Or drop-off %', {
+      n('hopCount', 'Number of hops', { step: 1, min: 1, placeholder: 'e.g. 15' }),
+      n('rsiFirst', 'RSI, first hops', { step: 0.01, min: 0, placeholder: 'e.g. 1.8', advanced: true }),
+      n('rsiLast', 'RSI, last hops', { step: 0.01, min: 0, placeholder: 'e.g. 1.4', advanced: true }),
+      n('dropoffPct', 'Or drop-off directly', {
         unit: '%',
         step: 1,
         min: 0,
         placeholder: 'e.g. 22',
-        help: 'If you already know the RSI drop-off, enter it directly.',
+        advanced: true,
+        help: 'Only if you already know the RSI drop-off figure.',
       }),
     ],
-    primaryMetric: 'Drop-off',
+    primaryMetric: 'Height lost',
     primaryUnit: '%',
     normKey: 'rsi',
-    supportsVideo: false,
+    supportsVideo: true,
     coachingCues: ['Stay on the balls of the feet', 'Quiet, fast contacts', 'Hold height late in the set'],
     commonFaults: ['Contacts getting long', 'Collapsing height', 'Losing rhythm'],
   },

@@ -5,6 +5,7 @@ import { computeTestMetrics } from '../lib/metrics';
 import type { JumpSession, JumpTestId } from '../lib/types';
 import { MetricKeys } from '../lib/types';
 import { useStore } from '../lib/storage';
+import { analyseJumpVideo, type VideoAnalysis } from '../lib/jumpDetect';
 import { SectionHeader } from '../components/SectionHeader';
 import { ChevronLeft, ChevronRight, StepBack, StepForward, Check } from 'lucide-react';
 
@@ -22,7 +23,11 @@ function headline(testId: JumpTestId, m: Record<string, number>) {
   switch (testId) {
     case 'dj':
       return m[MetricKeys.rsi] !== undefined
-        ? { value: m[MetricKeys.rsi].toFixed(2), unit: 'm/s', sub: `${Math.round(m[MetricKeys.contactTimeMs] ?? 0)} ms contact` }
+        ? {
+            value: m[MetricKeys.rsi].toFixed(2),
+            unit: 'm/s',
+            sub: `${((m[MetricKeys.contactTimeMs] ?? 0) / 1000).toFixed(2)} s on the floor — rebound height ÷ time on the floor`,
+          }
         : null;
     case 'single-leg':
       return m[MetricKeys.asymmetryPct] !== undefined
@@ -30,11 +35,11 @@ function headline(testId: JumpTestId, m: Record<string, number>) {
         : null;
     case 'loaded':
       return m[MetricKeys.fvSlope] !== undefined
-        ? { value: m[MetricKeys.fvSlope].toFixed(2), unit: 'cm/kg', sub: 'force–velocity slope (estimate)' }
+        ? { value: m[MetricKeys.fvSlope].toFixed(2), unit: 'cm/kg', sub: 'height lost per kg added (estimate)' }
         : null;
     case 'repeated-hops':
       return m[MetricKeys.dropoffPct] !== undefined
-        ? { value: m[MetricKeys.dropoffPct].toFixed(1), unit: '%', sub: 'RSI drop-off across hops' }
+        ? { value: m[MetricKeys.dropoffPct].toFixed(1), unit: '%', sub: 'height lost from first to last hops' }
         : null;
     default:
       return m[MetricKeys.jumpHeightCm] !== undefined
@@ -57,6 +62,10 @@ export default function TestRunner() {
   const [mode, setMode] = useState<Mode>('manual');
   const [manual, setManual] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState('');
+  const [analysis, setAnalysis] = useState<VideoAnalysis | null>(null);
+  const [analysing, setAnalysing] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [detectMsg, setDetectMsg] = useState<string | null>(null);
 
   // video state
   const [fileUrl, setFileUrl] = useState<string | null>(null);
@@ -119,7 +128,8 @@ export default function TestRunner() {
       const raw = manual[f.key];
       if (raw !== undefined && raw !== '') {
         const val = Number(raw);
-        if (Number.isFinite(val)) r[f.key] = val;
+        // Fields shown in a friendlier unit (seconds) are converted back to the stored unit (ms).
+        if (Number.isFinite(val)) r[f.key] = f.ui ? Math.round(val * f.ui.factor * 1000) / 1000 : val;
       }
     }
     return r;
@@ -157,6 +167,32 @@ export default function TestRunner() {
   const visibleFields = allFields.filter(
     (f) => !(mode === 'video' && (videoCovers.has(f.key) || heightAlternatives.has(f.key))),
   );
+  const primaryFields = visibleFields.filter((f) => !f.advanced);
+  const advancedFields = visibleFields.filter((f) => f.advanced);
+  const renderField = (f: (typeof allFields)[number]) => {
+    const unit = f.ui?.unit ?? f.unit;
+    const step = f.ui?.step ?? f.step;
+    const placeholder = f.ui?.placeholder ?? f.placeholder;
+    return (
+      <label key={f.key} className="block">
+        <span className="type-body-sm text-ink-soft flex items-baseline gap-2">
+          {f.label}
+          {unit ? <span className="text-ink-subtle">{unit}</span> : null}
+        </span>
+        <input
+          type="number"
+          inputMode="decimal"
+          step={step}
+          min={f.min}
+          placeholder={placeholder}
+          value={manual[f.key] ?? ''}
+          onChange={(e) => setManual((m) => ({ ...m, [f.key]: e.target.value }))}
+          className="mt-1 w-full h-[50px] px-3 rounded-md border border-hairline type-body focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+        {f.help ? <span className="type-body-sm text-ink-subtle block mt-1">{f.help}</span> : null}
+      </label>
+    );
+  };
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -165,6 +201,9 @@ export default function TestRunner() {
     setFileUrl(URL.createObjectURL(file));
     setFileName(file.name);
     setMarkers({});
+    setAnalysis(null);
+    setDetectMsg(null);
+    setProgress(null);
     lastRef.current = { mt: 0, pf: 0 };
     setEstFps(null);
   };
@@ -179,6 +218,88 @@ export default function TestRunner() {
   };
 
   const mark = (key: string) => setMarkers((m) => ({ ...m, [key]: currentFrame }));
+
+  const applyDetected = (a: VideoAnalysis) => {
+    const flights = a.flights;
+    if (flights.length === 0) {
+      setDetectMsg('No jump found. Check the whole body (feet included) is in frame with a steady camera, or mark the frames by hand below.');
+      return;
+    }
+    const height = (f: (typeof flights)[number]) => `${f.heightCm.toFixed(1)} cm`;
+    if (test.id === 'single-leg') {
+      const m: Record<string, number> = {};
+      m.leftTakeoff = flights[0].takeoffFrame;
+      m.leftLanding = flights[0].landingFrame;
+      if (flights[1]) {
+        m.rightTakeoff = flights[1].takeoffFrame;
+        m.rightLanding = flights[1].landingFrame;
+      }
+      setMarkers(m);
+      setDetectMsg(
+        flights.length >= 2
+          ? `Found two jumps: left ${height(flights[0])} (frames ${flights[0].takeoffFrame} → ${flights[0].landingFrame}), right ${height(flights[1])}. Wrong order? Mark the frames by hand below.`
+          : `Found one jump (${height(flights[0])}), assigned to the left leg. Jump on the other leg and mark it by hand, or film both jumps in one clip.`,
+      );
+      return;
+    }
+    if (test.id === 'dj') {
+      const rebound = flights.length >= 2 ? flights[flights.length - 1] : flights[0];
+      setMarkers({ takeoff: rebound.takeoffFrame, landing: rebound.landingFrame });
+      if (flights.length >= 2) {
+        const drop = flights[flights.length - 2];
+        const contactMs = ((rebound.takeoffFrame - drop.landingFrame) / a.fps) * 1000;
+        if (contactMs > 40 && contactMs < 2000) {
+          // The field shows seconds; the form converts back to milliseconds.
+          setManual((mm) => ({ ...mm, contactTimeMs: (contactMs / 1000).toFixed(2) }));
+        }
+        setDetectMsg(
+          `Found the step-off and the rebound: ${(Math.max(contactMs, 0) / 1000).toFixed(2)} s on the floor, rebound height ${height(rebound)}. Check the frames by hand if needed.`,
+        );
+      } else {
+        setDetectMsg(`Found the rebound: ${height(rebound)}. Enter your time on the floor, or film the step-off and rebound together so it can be measured.`);
+      }
+      return;
+    }
+    if (test.id === 'repeated-hops') {
+      if (flights.length >= 2) {
+        const first = flights[0];
+        const last = flights[flights.length - 1];
+        setManual((mm) => ({
+          ...mm,
+          firstHopCm: first.heightCm.toFixed(1),
+          lastHopCm: last.heightCm.toFixed(1),
+          hopCount: String(flights.length),
+        }));
+        setDetectMsg(`Found ${flights.length} hops: first ${height(first)}, last ${height(last)}.`);
+      } else {
+        setManual((mm) => ({ ...mm, firstHopCm: flights[0].heightCm.toFixed(1) }));
+        setDetectMsg(`Found one hop (${height(flights[0])}). Film the whole set so the first and last hops can be compared.`);
+      }
+      return;
+    }
+    const best = flights.reduce((x, y) => (y.flightFrames > x.flightFrames ? y : x));
+    setMarkers({ takeoff: best.takeoffFrame, landing: best.landingFrame });
+    setDetectMsg(
+      `Found ${flights.length === 1 ? 'the jump' : `${flights.length} jumps, using the longest`}: frames ${best.takeoffFrame} → ${best.landingFrame} (${(best.flightMs / 1000).toFixed(2)} s) → ${height(best)}. Nudge the frames by hand below if they look off.`,
+    );
+  };
+
+  const runDetect = async () => {
+    if (!fileUrl) return;
+    setAnalysing(true);
+    setDetectMsg(null);
+    setAnalysis(null);
+    setProgress({ done: 0, total: 0 });
+    try {
+      const a = await analyseJumpVideo(fileUrl, fps || 30, athlete?.heightCm, (done, total) => setProgress({ done, total }));
+      setAnalysis(a);
+      applyDetected(a);
+    } catch (err) {
+      setDetectMsg(err instanceof Error ? err.message : 'Automatic detection did not work on this clip.');
+    } finally {
+      setAnalysing(false);
+    }
+  };
 
   const save = () => {
     if (!athlete) {
@@ -274,7 +395,7 @@ export default function TestRunner() {
                 mode === m ? 'bg-primary text-on-primary' : 'text-ink-inactive'
               }`}
             >
-              {m === 'video' ? 'Video frame marking' : 'Manual entry'}
+              {m === 'video' ? 'Mark from video' : 'Enter results'}
             </button>
           ))}
         </div>
@@ -288,7 +409,7 @@ export default function TestRunner() {
               <input type="file" accept="video/*" className="hidden" onChange={onFile} />
               <span className="type-body text-ink-soft">Choose a video file</span>
               <span className="type-body-sm text-ink-muted block mt-1">
-                Film at 60–120 fps, landscape, full body in frame. The video never leaves your device.
+                Prop the phone steady, keep your whole body in frame, film at 60 fps or more. The video never leaves your device.
               </span>
             </label>
           ) : (
@@ -380,34 +501,68 @@ export default function TestRunner() {
                   </div>
                 </div>
               </div>
+
+              <div className="mt-6 pt-6 border-t border-hairline">
+                <p className="type-mono text-ink-eyebrow mb-1">Automatic detection</p>
+                <p className="type-body-sm text-ink-muted">
+                  Finds takeoff and landing for you. Works best with a steady phone, the whole body in frame and one set per clip. Check the frame rate above first — it does the timing.
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={runDetect}
+                    disabled={analysing}
+                    className="h-[44px] px-5 rounded-full type-button bg-primary text-on-primary hover:brightness-95 transition disabled:opacity-50 disabled:cursor-wait"
+                  >
+                    {analysing
+                      ? `Scanning video…${progress?.total ? ` ${progress.done}/${progress.total}` : ''}`
+                      : analysis
+                        ? 'Scan again'
+                        : 'Find the jump automatically'}
+                  </button>
+                  {analysis ? (
+                    <span className="type-body-sm text-ink-subtle">
+                      {analysis.frames} frames at {analysis.fps} fps
+                      {analysis.pxPerCm && analysis.flights[0]
+                        ? ` · pixel check: feet rise ≈ ${(analysis.flights[0].peakLiftPx / analysis.pxPerCm).toFixed(0)} cm from your ${athlete?.heightCm} cm height`
+                        : ''}
+                    </span>
+                  ) : null}
+                </div>
+                {detectMsg ? (
+                  <p role="status" className="mt-3 type-body-sm text-ink-soft">
+                    {detectMsg}
+                  </p>
+                ) : null}
+              </div>
             </div>
           )}
         </div>
       ) : null}
 
-      {/* manual / extra fields */}
-      {visibleFields.length > 0 ? (
-        <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {visibleFields.map((f) => (
-            <label key={f.key} className="block">
-              <span className="type-body-sm text-ink-soft flex items-baseline gap-2">
-                {f.label}
-                {f.unit ? <span className="text-ink-subtle">{f.unit}</span> : null}
-              </span>
-              <input
-                type="number"
-                inputMode="decimal"
-                step={f.step}
-                min={f.min}
-                placeholder={f.placeholder}
-                value={manual[f.key] ?? ''}
-                onChange={(e) => setManual((m) => ({ ...m, [f.key]: e.target.value }))}
-                className="mt-1 w-full h-[50px] px-3 rounded-md border border-hairline type-body focus:outline-none focus:ring-2 focus:ring-ink"
-              />
-              {f.help ? <span className="type-body-sm text-ink-subtle">{f.help}</span> : null}
-            </label>
-          ))}
+      {/* plain-language inputs: jump height first; specialist measurements are folded away */}
+      {primaryFields.length > 0 ? (
+        <div className="mt-6">
+          <p className="type-mono text-ink-eyebrow mb-1">What you measured</p>
+          <p className="type-body-sm text-ink-muted mb-4">
+            Fill in what you know. Jump height in centimetres is enough to save the test.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {primaryFields.map(renderField)}
+          </div>
         </div>
+      ) : null}
+
+      {advancedFields.length > 0 ? (
+        <details className="mt-6 rounded-md border border-hairline p-5">
+          <summary className="type-body-sm text-ink-soft cursor-pointer select-none">
+            Other ways to measure (advanced)
+            <span className="text-ink-subtle"> — air time, extra scores and timers</span>
+          </summary>
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {advancedFields.map(renderField)}
+          </div>
+        </details>
       ) : null}
 
       {/* live result */}
@@ -430,7 +585,7 @@ export default function TestRunner() {
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Notes (optional)"
             rows={2}
-            className="w-full sm:w-[280px] rounded-md border border-hairline p-3 type-body-sm resize-none focus:outline-none focus:ring-2 focus:ring-ink"
+            className="w-full sm:w-[280px] rounded-md border border-hairline p-3 type-body-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary"
           />
           <button
             type="button"
