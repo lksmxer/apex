@@ -63,6 +63,7 @@ export default function TestRunner() {
   const [manual, setManual] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState('');
   const [analysis, setAnalysis] = useState<VideoAnalysis | null>(null);
+  const [selectedJump, setSelectedJump] = useState<number | null>(null);
   const [analysing, setAnalysing] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [detectMsg, setDetectMsg] = useState<string | null>(null);
@@ -202,6 +203,7 @@ export default function TestRunner() {
     setFileName(file.name);
     setMarkers({});
     setAnalysis(null);
+    setSelectedJump(null);
     setDetectMsg(null);
     setProgress(null);
     lastRef.current = { mt: 0, pf: 0 };
@@ -219,6 +221,32 @@ export default function TestRunner() {
 
   const mark = (key: string) => setMarkers((m) => ({ ...m, [key]: currentFrame }));
 
+  const jumpLabel = (i: number, f: { flightMs: number; heightCm: number }) =>
+    `Jump ${i + 1}: ${(f.flightMs / 1000).toFixed(2)} s → ${f.heightCm.toFixed(1)} cm`;
+
+  // Apply one detected jump to the markers (and, for the drop jump, its contact time).
+  const useJump = (index: number) => {
+    const fl = analysis?.flights[index];
+    if (!fl || !analysis) return;
+    setSelectedJump(index);
+    if (test.id === 'single-leg') {
+      const target = markerPairs.find((p) => p.id === activePair) ?? markerPairs[0];
+      setMarkers((m) => ({ ...m, [target.takeoffKey]: fl.takeoffFrame, [target.landingKey]: fl.landingFrame }));
+      return;
+    }
+    setMarkers({ takeoff: fl.takeoffFrame, landing: fl.landingFrame });
+    if (test.id === 'dj') {
+      if (index > 0) {
+        const drop = analysis.flights[index - 1];
+        const contactMs = ((fl.takeoffFrame - drop.landingFrame) / analysis.fps) * 1000;
+        // The field shows seconds; the form converts back to milliseconds.
+        setManual((mm) => ({ ...mm, contactTimeMs: contactMs > 40 && contactMs < 2000 ? (contactMs / 1000).toFixed(2) : '' }));
+      } else {
+        setManual((mm) => ({ ...mm, contactTimeMs: '' }));
+      }
+    }
+  };
+
   const applyDetected = (a: VideoAnalysis) => {
     const flights = a.flights;
     if (flights.length === 0) {
@@ -235,25 +263,27 @@ export default function TestRunner() {
         m.rightLanding = flights[1].landingFrame;
       }
       setMarkers(m);
+      setSelectedJump(0);
       setDetectMsg(
         flights.length >= 2
-          ? `Found two jumps: left ${height(flights[0])} (frames ${flights[0].takeoffFrame} → ${flights[0].landingFrame}), right ${height(flights[1])}. Wrong order? Mark the frames by hand below.`
+          ? `Found ${flights.length} jumps: Jump 1 → left leg, Jump 2 → right leg. Wrong order or sides? Pick the leg tab and click a jump below, or mark the frames by hand.`
           : `Found one jump (${height(flights[0])}), assigned to the left leg. Jump on the other leg and mark it by hand, or film both jumps in one clip.`,
       );
       return;
     }
     if (test.id === 'dj') {
-      const rebound = flights.length >= 2 ? flights[flights.length - 1] : flights[0];
+      const idx = flights.length >= 2 ? flights.length - 1 : 0;
+      const rebound = flights[idx];
+      setSelectedJump(idx);
       setMarkers({ takeoff: rebound.takeoffFrame, landing: rebound.landingFrame });
-      if (flights.length >= 2) {
-        const drop = flights[flights.length - 2];
+      if (idx > 0) {
+        const drop = flights[idx - 1];
         const contactMs = ((rebound.takeoffFrame - drop.landingFrame) / a.fps) * 1000;
         if (contactMs > 40 && contactMs < 2000) {
-          // The field shows seconds; the form converts back to milliseconds.
           setManual((mm) => ({ ...mm, contactTimeMs: (contactMs / 1000).toFixed(2) }));
         }
         setDetectMsg(
-          `Found the step-off and the rebound: ${(Math.max(contactMs, 0) / 1000).toFixed(2)} s on the floor, rebound height ${height(rebound)}. Check the frames by hand if needed.`,
+          `Found ${flights.length} jumps: the step-off and the rebound (${(Math.max(contactMs, 0) / 1000).toFixed(2)} s on the floor, rebound height ${height(rebound)}). Pick another jump below if that is not the rebound.`,
         );
       } else {
         setDetectMsg(`Found the rebound: ${height(rebound)}. Enter your time on the floor, or film the step-off and rebound together so it can be measured.`);
@@ -270,17 +300,21 @@ export default function TestRunner() {
           lastHopCm: last.heightCm.toFixed(1),
           hopCount: String(flights.length),
         }));
-        setDetectMsg(`Found ${flights.length} hops: first ${height(first)}, last ${height(last)}.`);
+        setDetectMsg(`Found ${flights.length} hops: first ${height(first)}, last ${height(last)}. Edit the first/last heights by hand if needed.`);
       } else {
         setManual((mm) => ({ ...mm, firstHopCm: flights[0].heightCm.toFixed(1) }));
         setDetectMsg(`Found one hop (${height(flights[0])}). Film the whole set so the first and last hops can be compared.`);
       }
       return;
     }
-    const best = flights.reduce((x, y) => (y.flightFrames > x.flightFrames ? y : x));
+    const bestIdx = flights.reduce((bi, f, i, arr) => (f.flightFrames > arr[bi].flightFrames ? i : bi), 0);
+    const best = flights[bestIdx];
+    setSelectedJump(bestIdx);
     setMarkers({ takeoff: best.takeoffFrame, landing: best.landingFrame });
     setDetectMsg(
-      `Found ${flights.length === 1 ? 'the jump' : `${flights.length} jumps, using the longest`}: frames ${best.takeoffFrame} → ${best.landingFrame} (${(best.flightMs / 1000).toFixed(2)} s) → ${height(best)}. Nudge the frames by hand below if they look off.`,
+      flights.length === 1
+        ? `Found the jump: frames ${best.takeoffFrame} → ${best.landingFrame} (${(best.flightMs / 1000).toFixed(2)} s) → ${height(best)}. Nudge the frames by hand below if they look off.`
+        : `Found ${flights.length} jumps — Jump ${bestIdx + 1} (the longest) is selected. Click another jump below to score it instead, then fine-tune the frames by hand.`,
     );
   };
 
@@ -291,7 +325,15 @@ export default function TestRunner() {
     setAnalysis(null);
     setProgress({ done: 0, total: 0 });
     try {
-      const a = await analyseJumpVideo(fileUrl, fps || 30, athlete?.heightCm, (done, total) => setProgress({ done, total }));
+      // Throttle progress to whole seconds: re-rendering on every captured frame stalls playback.
+      let lastShown = -1;
+      const a = await analyseJumpVideo(fileUrl, fps || 30, athlete?.heightCm, (done, total) => {
+        const step = Math.floor(done);
+        if (step !== lastShown) {
+          lastShown = step;
+          setProgress({ done, total });
+        }
+      });
       setAnalysis(a);
       applyDetected(a);
     } catch (err) {
@@ -515,7 +557,7 @@ export default function TestRunner() {
                     className="h-[44px] px-5 rounded-full type-button bg-primary text-on-primary hover:brightness-95 transition disabled:opacity-50 disabled:cursor-wait"
                   >
                     {analysing
-                      ? `Scanning video…${progress?.total ? ` ${progress.done}/${progress.total}` : ''}`
+                      ? `Scanning video…${progress?.total ? ` ${Math.min(100, Math.round((progress.done / progress.total) * 100))}%` : ''}`
                       : analysis
                         ? 'Scan again'
                         : 'Find the jump automatically'}
@@ -533,6 +575,53 @@ export default function TestRunner() {
                   <p role="status" className="mt-3 type-body-sm text-ink-soft">
                     {detectMsg}
                   </p>
+                ) : null}
+
+                {analysis && analysis.flights.length > 0 ? (
+                  <div className="mt-4">
+                    {test.id === 'repeated-hops' ? (
+                      <div className="flex flex-wrap gap-2" aria-label="Detected hops">
+                        {analysis.flights.map((f, i) => (
+                          <span
+                            key={i}
+                            className="inline-flex h-[34px] items-center px-3 rounded-full border border-hairline type-tab text-ink-muted"
+                          >
+                            Hop {i + 1}: {f.heightCm.toFixed(1)} cm
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <>
+                        <p className="type-mono text-ink-eyebrow mb-2">
+                          {test.id === 'single-leg'
+                            ? `Detected jumps — click one to assign it to the ${activePair === 'right' ? 'right' : 'left'} leg`
+                            : 'Detected jumps — click one to score it'}
+                        </p>
+                        <div className="flex flex-wrap gap-2" role="group" aria-label="Detected jumps">
+                          {analysis.flights.map((f, i) => (
+                            <button
+                              key={i}
+                              type="button"
+                              onClick={() => useJump(i)}
+                              aria-pressed={selectedJump === i}
+                              className={`h-[40px] px-4 rounded-full type-tab border transition ${
+                                selectedJump === i
+                                  ? 'bg-primary text-on-primary border-primary'
+                                  : 'border-hairline text-ink hover:border-ink'
+                              }`}
+                            >
+                              {jumpLabel(i, f)}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="type-body-sm text-ink-subtle mt-2">
+                          {test.id === 'dj' && analysis.flights.length >= 2
+                            ? 'The jump after the step-off is scored as the rebound; the jump before it gives the time on the floor.'
+                            : 'The selected jump is on the markers above. Use the frame buttons and Mark takeoff / Mark landing to fine-tune.'}
+                        </p>
+                      </>
+                    )}
+                  </div>
                 ) : null}
               </div>
             </div>

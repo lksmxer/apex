@@ -1,27 +1,33 @@
 // Automatic jump detection from video, fully in the browser (no upload, no ML dependency).
 //
-// How it works: frames are drawn small to a canvas and compared with the per-pixel temporal median
-// (the athlete standing at rest in a standing-dominant clip). When the athlete jumps, the rows just
-// above the floor become empty — the revealed floor strip touches the floor line, and how high that
-// strip climbs is how high the feet are off the floor. Runs of lifted frames give takeoff and
-// landing frames → flight time → jump height (h = g·t²/8). The athlete's height is only used to
-// turn pixels into a rough cross-check in centimetres.
+// How it works:
+// 1. Frames are captured by playing the clip muted at up to 4x with requestVideoFrameCallback — no
+//    per-frame seeking — so a 20 s clip scans in a few seconds. Each captured frame keeps its real
+//    media timestamp (handles 29.97 fps, 60 fps and dropped frames alike). If playback is not
+//    possible, it falls back to stepping through the file seek by seek.
+// 2. A small quiet window of the clip (the athlete standing between movements) becomes the rest
+//    template. A torso patch of that template is tracked vertically in every frame by 1-D
+//    normalised cross-correlation over the patch — the shift with the best match is how far the
+//    whole body has risen since rest. This ignores the background and survives a busy gym.
+// 3. The shift series is median-filtered (5 frames, bridging pose-change dropouts) and runs above a
+//    small lift threshold are flights. Their timestamps give takeoff/landing → flight time →
+//    jump height (h = g·t²/8).
 //
-// Limits: a steady camera, the whole body (feet included) in frame, one set per clip. Hand-held
-// shaking or a moving camera will confuse it — manual frame marking stays available.
-// shortcut: fixed-pixel heuristic, no pose model; upgrade to a pose landmark model if clips need to work handheld.
+// Limits: a steady camera, the whole body (feet included) in frame. Hand-held panning/zooming or a
+// moving camera will confuse it — manual frame marking stays available.
+// shortcut: torso-patch template match, no pose model; upgrade to a pose-landmark model if clips need to work handheld.
 
 import { jumpHeightCmFromFlightTimeMs } from './formulas';
 
 export interface DetectedFlight {
-  /** Last frame with the feet on the floor. */
+  /** Last frame with the feet on the floor (at the chosen fps). */
   takeoffFrame: number;
-  /** First frame back on the floor. */
+  /** First frame back on the floor (at the chosen fps). */
   landingFrame: number;
   flightFrames: number;
   flightMs: number;
   heightCm: number;
-  /** Highest lift of the feet above the floor line, in analysis pixels. */
+  /** Highest body lift above the rest pose, in analysis pixels (rows of the 128-wide scan). */
   peakLiftPx: number;
 }
 
@@ -33,6 +39,12 @@ export interface VideoAnalysis {
   bodyPx: number | null;
   /** Pixels per centimetre from the athlete's height, null when no height is known. */
   pxPerCm: number | null;
+}
+
+interface Sample {
+  /** Media time in seconds. */
+  t: number;
+  gray: Uint8Array;
 }
 
 /** 3-point median filter: removes one-frame spikes without flattening real peaks. */
@@ -49,16 +61,29 @@ export function medianFilter(values: number[], k = 3): number[] {
 }
 
 /**
- * Airborne runs in a lift series (lift[i] = pixels the feet are above the floor line in frame i).
- * A single frame below the threshold inside a flight is bridged; runs whose flight time implies
- * less than 4 cm of height are noise and dropped.
+ * Airborne runs in a lift series with timestamps. Runs whose flight time implies less than 4 cm
+ * of height are dropped. `bridge` is the number of low frames inside a flight that are treated
+ * as pose-change dropouts (1 = a single frame).
  */
-export function findFlightsFromLift(lift: number[], fps: number, minLiftPx: number): DetectedFlight[] {
+export function flightsFromSeries(
+  lift: number[],
+  timesMs: number[],
+  fps: number,
+  minLiftPx: number,
+  bridge = 1,
+): DetectedFlight[] {
   const n = lift.length;
-  if (n < 3 || fps <= 0) return [];
+  if (n < 3 || fps <= 0 || timesMs.length !== n) return [];
   const air = lift.map((v) => v >= minLiftPx);
-  for (let i = 1; i < n - 1; i++) {
-    if (!air[i] && air[i - 1] && air[i + 1]) air[i] = true;
+  // Bridge short dropouts inside a flight (A - - A).
+  for (let i = 1; i < n; i++) {
+    if (air[i]) continue;
+    let j = i;
+    while (j < n && !air[j]) j++;
+    if (j - i <= bridge && j < n && i > 0 && air[i - 1] && air[j]) {
+      for (let k = i; k < j; k++) air[k] = true;
+    }
+    i = j;
   }
   const flights: DetectedFlight[] = [];
   let i = 0;
@@ -69,19 +94,41 @@ export function findFlightsFromLift(lift: number[], fps: number, minLiftPx: numb
     }
     let j = i;
     while (j + 1 < n && air[j + 1]) j++;
-    const takeoffFrame = Math.max(0, i - 1);
-    const landingFrame = Math.min(n, j + 1);
-    const flightFrames = landingFrame - takeoffFrame;
-    const flightMs = (flightFrames / fps) * 1000;
-    const heightCm = jumpHeightCmFromFlightTimeMs(flightMs);
+    // True takeoff/landing sit between the first airborne sample and its grounded neighbour.
+    const tTake = i > 0 ? (timesMs[i - 1] + timesMs[i]) / 2 : timesMs[i];
+    const tLand = j + 1 < n ? (timesMs[j] + timesMs[j + 1]) / 2 : timesMs[j];
+    const flightMs = Math.max(0, tLand - tTake);
+    const flightFrames = Math.max(1, Math.round((flightMs / 1000) * fps));
+    // Quantise to the marker frames the app saves (live result = (landing - takeoff) / fps),
+    // so the chip, the live number and the stored session always agree.
+    const frameMs = (flightFrames / fps) * 1000;
+    const heightCm = jumpHeightCmFromFlightTimeMs(frameMs);
     if (flightFrames >= 2 && heightCm >= 4) {
       let peak = 0;
       for (let k = i; k <= j; k++) peak = Math.max(peak, lift[k]);
-      flights.push({ takeoffFrame, landingFrame, flightFrames, flightMs, heightCm, peakLiftPx: peak });
+      const takeoffFrame = Math.max(0, Math.floor((tTake / 1000) * fps));
+      flights.push({
+        takeoffFrame,
+        landingFrame: takeoffFrame + flightFrames,
+        flightFrames,
+        flightMs: frameMs,
+        heightCm,
+        peakLiftPx: peak,
+      });
     }
     i = j + 1;
   }
   return flights;
+}
+
+/**
+ * Airborne runs in a uniformly sampled lift series (one sample per frame at `fps`).
+ * A single frame below the threshold inside a flight is bridged; runs whose flight time implies
+ * less than 4 cm of height are noise and dropped.
+ */
+export function findFlightsFromLift(lift: number[], fps: number, minLiftPx: number): DetectedFlight[] {
+  const timesMs = lift.map((_, i) => (i / fps) * 1000);
+  return flightsFromSeries(lift, timesMs, fps, minLiftPx, 1);
 }
 
 function waitFor(video: HTMLVideoElement, event: string): Promise<void> {
@@ -110,14 +157,113 @@ async function seekTo(video: HTMLVideoElement, t: number): Promise<void> {
   await done;
 }
 
+function grabGray(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, W: number, H: number): Uint8Array {
+  ctx.drawImage(video, 0, 0, W, H);
+  const data = ctx.getImageData(0, 0, W, H).data;
+  const gray = new Uint8Array(W * H);
+  for (let p = 0, q = 0; p < gray.length; p++, q += 4) {
+    gray[p] = (data[q] * 299 + data[q + 1] * 587 + data[q + 2] * 114) / 1000;
+  }
+  return gray;
+}
+
+/** Fast path: play the video at up to 4x and record each presented frame with its media time. */
+async function captureByPlaying(
+  video: HTMLVideoElement,
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  onProgress?: (done: number, total: number) => void,
+): Promise<Sample[] | null> {
+  if (typeof video.requestVideoFrameCallback !== 'function') return null;
+  const duration = video.duration;
+  const samples: Sample[] = [];
+  // Up to 3x: a 20 s clip scans in ~7–11 s while the browser still presents most frames in order.
+  const rate = Math.min(3, Math.max(1, duration / 12));
+  try {
+    video.muted = true;
+    video.playbackRate = rate;
+    video.currentTime = 0;
+  } catch {
+    return null;
+  }
+  let handle = 0;
+  const ok = await new Promise<boolean>((resolve) => {
+    let finished = false;
+    const finish = (v: boolean) => {
+      if (finished) return;
+      finished = true;
+      video.removeEventListener('ended', onEnded);
+      video.removeEventListener('error', onError);
+      try {
+        video.pause();
+      } catch {
+        /* ignore */
+      }
+      resolve(v);
+    };
+    const onEnded = () => finish(samples.length >= 8);
+    const onError = () => finish(false);
+    const onFrame = (_now: number, meta: VideoFrameCallbackMetadata) => {
+      if (finished) return;
+      samples.push({ t: meta.mediaTime, gray: grabGray(ctx, video, W, H) });
+      onProgress?.(Math.min(meta.mediaTime, duration), duration);
+      if (video.ended || samples.length >= 2000) {
+        finish(samples.length >= 8);
+        return;
+      }
+      handle = video.requestVideoFrameCallback(onFrame);
+    };
+    video.addEventListener('ended', onEnded);
+    video.addEventListener('error', onError);
+    handle = video.requestVideoFrameCallback(onFrame);
+    video.play().catch(() => finish(false));
+  });
+  if (video.cancelVideoFrameCallback) {
+    try {
+      video.cancelVideoFrameCallback(handle);
+    } catch {
+      /* ignore */
+    }
+  }
+  try {
+    video.playbackRate = 1;
+  } catch {
+    /* ignore */
+  }
+  return ok ? samples : null;
+}
+
+/** Slow fallback (no playback or no frame callbacks): seek frame by frame at the given fps. */
+async function captureBySeeking(
+  video: HTMLVideoElement,
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  fps: number,
+  onProgress?: (done: number, total: number) => void,
+): Promise<Sample[]> {
+  const duration = video.duration;
+  const total = Math.max(1, Math.round(duration * fps));
+  const samples: Sample[] = [];
+  for (let i = 0; i < total; i++) {
+    const t = Math.min(i / fps, Math.max(0, duration - 0.001));
+    await seekTo(video, t);
+    samples.push({ t: i / fps, gray: grabGray(ctx, video, W, H) });
+    onProgress?.(i + 1, total);
+    if (i % 4 === 3) await new Promise((r) => setTimeout(r, 0));
+  }
+  return samples;
+}
+
 /**
- * Scan a video file frame by frame and find every jump in it. Runs only in the browser.
- * `onProgress` reports frames scanned so the UI can show a progress line.
+ * Scan a video file and find every jump in it. Runs only in the browser.
+ * `onProgress` reports (media seconds, duration) — or (frames, total) in the seek fallback.
  */
 export async function analyseJumpVideo(
   url: string,
   fps: number,
-  athleteHeightCm: number | undefined,
+  _athleteHeightCm: number | undefined,
   onProgress?: (done: number, total: number) => void,
 ): Promise<VideoAnalysis> {
   const f = Number.isFinite(fps) && fps > 0 ? fps : 30;
@@ -139,8 +285,7 @@ export async function analyseJumpVideo(
       video.currentTime = 0;
     }
     if (!Number.isFinite(duration) || duration <= 0) throw new Error('Could not read the video length.');
-    const total = Math.max(1, Math.round(duration * f));
-    if (total > 1200) throw new Error('That clip is too long to scan. Trim it to one set (about 15 s at 60 fps) and try again.');
+    if (duration > 90) throw new Error('That clip is too long to scan. Trim it to one set (under 90 s) and try again.');
 
     const W = 128;
     const H = Math.max(48, Math.round((W * video.videoHeight) / Math.max(1, video.videoWidth)));
@@ -150,122 +295,145 @@ export async function analyseJumpVideo(
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) throw new Error('This browser cannot analyse video frames.');
 
-    const frames: Uint8Array[] = [];
-    for (let i = 0; i < total; i++) {
-      const t = Math.min(i / f, Math.max(0, duration - 0.001));
-      await seekTo(video, t);
-      ctx.drawImage(video, 0, 0, W, H);
-      const data = ctx.getImageData(0, 0, W, H).data;
-      const gray = new Uint8Array(W * H);
-      for (let p = 0, q = 0; p < gray.length; p++, q += 4) {
-        gray[p] = (data[q] * 299 + data[q + 1] * 587 + data[q + 2] * 114) / 1000;
+    let samples = await captureByPlaying(video, ctx, W, H, onProgress);
+    if (!samples) samples = await captureBySeeking(video, ctx, W, H, f, onProgress);
+    if (samples.length < 8) throw new Error('That clip is too short to scan.');
+
+    // Time helper: samples come in time order; median spacing in frames of the chosen fps.
+    const n = samples.length;
+    const timesMs = samples.map((s) => s.t * 1000);
+    const dtMs = timesMs.length > 1 ? (timesMs[n - 1] - timesMs[0]) / (n - 1) : 1000 / f;
+    const sampleFps = 1000 / Math.max(1, dtMs);
+    const frames = samples.map((s) => s.gray);
+
+    // 1) Quiet window → rest template (median of ~0.25 s of the stillest stretch).
+    const stride = Math.max(1, Math.floor((W * H) / 1500));
+    const diff: number[] = [];
+    for (let i = 1; i < n; i++) {
+      let c = 0;
+      const a = frames[i - 1];
+      const b = frames[i];
+      for (let p = 0; p < a.length; p += stride) if (Math.abs(a[p] - b[p]) > 25) c++;
+      diff.push(c);
+    }
+    const win = Math.max(2, Math.min(8, Math.round(0.25 * sampleFps)));
+    let qStart = Math.max(0, Math.min(n - win - 1, Math.round(n * 0.15)));
+    let bestSum = Infinity;
+    for (let i = 0; i + win <= n; i++) {
+      let s = 0;
+      for (let k = 0; k < win; k++) s += diff[Math.max(0, i + k - 1)] ?? 0;
+      if (s < bestSum) {
+        bestSum = s;
+        qStart = i;
       }
-      frames.push(gray);
-      onProgress?.(i + 1, total);
-      // let the UI paint the progress line now and then
-      if (i % 4 === 3) await new Promise((r) => setTimeout(r, 0));
     }
-    if (frames.length < 4) throw new Error('That clip is too short to scan.');
-
-    // Rest pose: per-pixel temporal median over the clip. In a standing-dominant clip this is the
-    // athlete at rest; rows where a frame differs from it near the floor are floor revealed by lifted feet.
-    const sampleStep = Math.max(1, Math.floor(frames.length / 31));
-    const samples: Uint8Array[] = [];
-    for (let i = 0; i < frames.length; i += sampleStep) samples.push(frames[i]);
-    const rest = new Uint8Array(W * H);
-    const buf = new Uint8Array(samples.length);
-    for (let p = 0; p < rest.length; p++) {
-      for (let s = 0; s < samples.length; s++) buf[s] = samples[s][p];
-      buf.sort();
-      rest[p] = buf[buf.length >> 1];
+    const tpl = new Uint8Array(W * H);
+    const tplBuf = new Uint8Array(win);
+    for (let p = 0; p < tpl.length; p++) {
+      for (let k = 0; k < win; k++) tplBuf[k] = frames[qStart + k][p];
+      tplBuf.sort();
+      tpl[p] = tplBuf[win >> 1];
     }
 
-    // Per frame: rows that changed from the rest pose. The lowest changed block that touches the
-    // floor is the floor revealed under the lifted feet; its height is the lift.
-    const DIFF = 38;
-    const minRow = Math.max(2, Math.round(W * 0.015));
-    const runTop: number[] = new Array(frames.length).fill(NaN);
-    const runBottom: number[] = new Array(frames.length).fill(NaN);
-    const rowChanged = new Uint8Array(H);
-    for (let i = 0; i < frames.length; i++) {
-      rowChanged.fill(0);
+    // 2) Person envelope: columns and rows with the most change over the clip (temporal range,
+    // independent of the rest template so the whole movement range of the athlete counts).
+    const sStep = Math.max(1, Math.floor(n / 31));
+    const colAct = new Float64Array(W);
+    const rowAct = new Float64Array(H);
+    for (let x = 0; x < W; x++) {
+      for (let y = 0; y < H; y++) {
+        let lo = 255;
+        let hi = 0;
+        for (let sIdx = 0; sIdx < n; sIdx += sStep) {
+          const v = frames[sIdx][y * W + x];
+          if (v < lo) lo = v;
+          if (v > hi) hi = v;
+        }
+        const r = hi - lo;
+        if (r > 30) {
+          colAct[x] += r;
+          rowAct[y] += r;
+        }
+      }
+    }
+    let mc = 0;
+    let mr = 0;
+    for (let x = 0; x < W; x++) if (colAct[x] > mc) mc = colAct[x];
+    for (let y = 0; y < H; y++) if (rowAct[y] > mr) mr = rowAct[y];
+    if (mc < 2 || mr < 2) throw new Error('The picture barely changes in this clip. Check the whole body is in frame and the camera is steady.');
+    let x0 = -1;
+    let x1 = -1;
+    let y0 = -1;
+    let y1 = -1;
+    for (let x = 0; x < W; x++) {
+      if (colAct[x] >= mc * 0.5) {
+        if (x0 < 0) x0 = x;
+        x1 = x;
+      }
+    }
+    for (let y = 0; y < H; y++) {
+      if (rowAct[y] >= mr * 0.5) {
+        if (y0 < 0) y0 = y;
+        y1 = y;
+      }
+    }
+    if (x0 < 0 || y0 < 0 || x1 - x0 < 8 || y1 - y0 < 16) {
+      throw new Error('Could not find the athlete moving in this clip. Check the whole body is in frame and the camera is steady.');
+    }
+
+    // 3) Torso patch of the rest template: central columns, upper-middle rows.
+    const R = y1 - y0 + 1;
+    const px0 = x0 + Math.round((x1 - x0) * 0.1);
+    const px1 = x1 - Math.round((x1 - x0) * 0.1);
+    const py0 = y0 + Math.round(R * 0.22);
+    const py1 = y0 + Math.round(R * 0.62);
+    const maxShift = Math.min(90, Math.round(R * 0.5));
+    const minShift = -Math.round(maxShift * 0.35);
+
+    // 4) Track the patch's vertical shift in every frame.
+    const shifts: number[] = new Array(n).fill(0);
+    for (let i = 0; i < n; i++) {
       const fr = frames[i];
-      for (let p = 0; p < fr.length; p++) {
-        const d = fr[p] - rest[p];
-        if (d > DIFF || d < -DIFF) rowChanged[(p / W) | 0]++;
-      }
-      // Rows that changed enough, bridging one-row gaps inside a block.
-      const row = new Uint8Array(H);
-      for (let y = 0; y < H; y++) row[y] = rowChanged[y] >= minRow ? 1 : 0;
-      for (let y = 1; y < H - 1; y++) if (!row[y] && row[y - 1] && row[y + 1]) row[y] = 1;
-      // Lowest block of changed rows.
-      let y = H - 1;
-      while (y >= 0) {
-        if (!row[y]) {
-          y--;
-          continue;
+      let best = 0;
+      let bestScore = -Infinity;
+      for (let s = minShift; s <= maxShift; s++) {
+        let dot = 0;
+        let nf = 0;
+        let nt = 0;
+        for (let y = py0; y <= py1; y++) {
+          const yt = y + s; // frame row y shows the rest body that was at y + s
+          if (yt < 0 || yt >= H) continue;
+          const rowF = y * W;
+          const rowT = yt * W;
+          for (let x = px0; x <= px1; x += 2) {
+            const a = fr[rowF + x];
+            const b = tpl[rowT + x];
+            dot += a * b;
+            nf += a * a;
+            nt += b * b;
+          }
         }
-        let top = y;
-        let bottom = y;
-        while (y > 0 && row[y - 1]) {
-          y--;
-          top = y;
+        const score = nf > 0 && nt > 0 ? dot / Math.sqrt(nf * nt) : 0;
+        if (score > bestScore) {
+          bestScore = score;
+          best = s;
         }
-        runTop[i] = top;
-        runBottom[i] = bottom;
-        break;
       }
+      shifts[i] = bestScore >= 0.55 ? best : 0;
     }
 
-    // Floor line = the lowest row the revealed block reaches across the clip.
-    const bottoms = runBottom.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
-    if (bottoms.length < 2) {
-      throw new Error('Could not make out the floor and the athlete. Keep the whole body (feet included) in frame with a steady camera and try again.');
-    }
-    const floorY = bottoms[Math.max(0, Math.round((bottoms.length - 1) * 0.9) - 1)];
-    // The rest-pose feet row: a revealed block touching the floor starts at or above it.
-    const nearFloor = bottoms.filter((b) => b <= floorY).length >= 1;
-    if (!nearFloor) throw new Error('Could not make out the floor line. Keep the camera steady with the feet in frame.');
+    // 5) Smooth lightly (3-frame median), threshold relative to the strongest lift, bridge short
+    // pose-change dropouts inside a flight, and find flights.
+    const smooth = medianFilter(shifts, 3);
+    let peak = 0;
+    for (const v of smooth) if (v > peak) peak = v;
+    if (peak < 4) return { fps: f, frames: n, flights: [], bodyPx: null, pxPerCm: null };
+    const minLiftPx = Math.max(3, Math.round(peak * 0.08));
+    const lift = smooth.map((v) => (v > 1 ? v : 0));
+    const maxGap = Math.max(1, Math.round(0.08 * sampleFps));
+    const flights = flightsFromSeries(lift, timesMs, f, minLiftPx, maxGap);
 
-    const rawLift = frames.map((_, i) => {
-      if (!Number.isFinite(runTop[i]) || Math.abs(runBottom[i] - floorY) > 2) return 0;
-      return Math.max(0, floorY - runTop[i]);
-    });
-    const lift = medianFilter(rawLift, 3);
-    const minLiftPx = 3;
-    const flights = findFlightsFromLift(lift, f, minLiftPx);
-
-    // Rough body height in pixels: from the floor up the legs columns revealed at the peak frame.
-    let bodyPx: number | null = null;
-    if (flights.length) {
-      let peak = 0;
-      for (let i = 1; i < lift.length; i++) if (lift[i] > lift[peak]) peak = i;
-      const fr = frames[peak];
-      const cols: number[] = [];
-      for (let x = 0; x < W; x++) {
-        const p = floorY * W + x;
-        const d = fr[p] - rest[p];
-        if (d > DIFF || d < -DIFF) cols.push(x);
-      }
-      const heights: number[] = [];
-      for (const x of cols) {
-        const bg = fr[floorY * W + x];
-        let h = 0;
-        for (let y = floorY - 1; y >= 0; y--) {
-          if (Math.abs(rest[y * W + x] - bg) > DIFF) h++;
-          else break;
-        }
-        if (h > 0) heights.push(h);
-      }
-      if (heights.length >= 3) {
-        heights.sort((a, b) => a - b);
-        const med = heights[heights.length >> 1];
-        if (med > 8) bodyPx = med;
-      }
-    }
-    const pxPerCm = athleteHeightCm && bodyPx ? bodyPx / athleteHeightCm : null;
-
-    return { fps: f, frames: frames.length, flights, bodyPx, pxPerCm };
+    return { fps: f, frames: n, flights, bodyPx: null, pxPerCm: null };
   } finally {
     video.removeAttribute('src');
     video.load();
