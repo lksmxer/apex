@@ -277,7 +277,18 @@ export default function GymTracker() {
                   <option key={ex.id} value={ex.name}>{ex.name}</option>
                 ))}
               </select>
-              <input value={b.sets ?? ''} onChange={(e) => updateBlock(b.id, { sets: Number(e.target.value) || undefined })} className="h-[46px] px-2 rounded-md border border-hairline type-body-sm" placeholder="Sets" inputMode="numeric" />
+              <input
+                value={b.sets ?? ''}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  updateBlock(b.id, {
+                    sets: Number.isFinite(n) && n >= 1 ? Math.min(100, Math.round(n)) : undefined,
+                  });
+                }}
+                className="h-[46px] px-2 rounded-md border border-hairline type-body-sm"
+                placeholder="Sets"
+                inputMode="numeric"
+              />
               <input value={b.reps ?? ''} onChange={(e) => updateBlock(b.id, { reps: e.target.value })} className="h-[46px] px-2 rounded-md border border-hairline type-body-sm" placeholder="Reps" />
               <input value={b.load ?? ''} onChange={(e) => updateBlock(b.id, { load: e.target.value })} className="h-[46px] px-2 rounded-md border border-hairline type-body-sm" placeholder="Load" />
               <input value={b.rpe ?? ''} onChange={(e) => updateBlock(b.id, { rpe: e.target.value })} className="h-[46px] px-2 rounded-md border border-hairline type-body-sm" placeholder="RPE" />

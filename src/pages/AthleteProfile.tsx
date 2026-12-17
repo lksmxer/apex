@@ -68,14 +68,19 @@ export default function AthleteProfile() {
   const [handedness, setHandedness] = useState<'left' | 'right'>(athlete?.handedness ?? 'right');
 
   const save = () => {
+    // Only store real numbers; text like "190,5" would become NaN and export as null.
+    const num = (s: string): number | undefined => {
+      const n = Number(s);
+      return s.trim() !== '' && Number.isFinite(n) ? n : undefined;
+    };
     const profile: AthleteProfile = {
       id: athlete?.id ?? `ath-${Date.now().toString(36)}`,
       name: name.trim() || 'Athlete',
       sport,
       position: position.trim() || undefined,
-      heightCm: heightCm ? Number(heightCm) : undefined,
-      standingReachCm: reachCm ? Number(reachCm) : undefined,
-      bodyMassKg: massKg ? Number(massKg) : undefined,
+      heightCm: num(heightCm),
+      standingReachCm: num(reachCm),
+      bodyMassKg: num(massKg),
       experience,
       handedness,
       createdAt: athlete?.createdAt ?? new Date().toISOString(),
