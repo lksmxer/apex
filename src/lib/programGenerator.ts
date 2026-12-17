@@ -35,9 +35,6 @@ const block = (
   notes,
 });
 
-const min = (total: number, base: number, add: number): number =>
-  Math.min(total, base + add);
-
 const exerciseAvailable = (equipment: ProgramInput['equipment']): boolean => equipment !== 'bodyweight';
 
 function buildSession(
@@ -51,7 +48,7 @@ function buildSession(
 }
 
 function powerDay(equipment: ProgramInput['equipment'], experience: Experience): Session {
-  const sets = experience === 'advanced' ? 3 : 3;
+  const sets = experience === 'advanced' ? 4 : 3;
   const blocks: ExerciseBlock[] = [
     block('Countermovement jump (max intent)', sets, '3', '2–3 min', 'Max intent, full recovery'),
     block('Depth jump', sets, '3', '2–3 min', 'Short contact, rebound up', '30–40 cm box'),
@@ -65,11 +62,11 @@ function powerDay(equipment: ProgramInput['equipment'], experience: Experience):
 }
 
 function strengthDay(equipment: ProgramInput['equipment'], experience: Experience): Session {
-  const top = experience === 'advanced' ? 5 : 5;
+  const squatReps = experience === 'novice' ? '6–8' : experience === 'advanced' ? '3–5' : '4–6';
   const blocks: ExerciseBlock[] = [];
   if (exerciseAvailable(equipment)) {
     blocks.push(
-      block('Back squat', 4, `${top - 2}–${top}`, '3 min', 'RPE 7–8'),
+      block('Back squat', 4, squatReps, '3 min', 'RPE 7–8'),
       block('Romanian deadlift', 3, '6–8', '2 min', 'Controlled eccentric'),
       block('Split squat', 3, '6/side', '90 s', 'Upright torso'),
       block('Calf raise', 3, '10', '60 s', 'Full range'),
@@ -86,7 +83,7 @@ function strengthDay(equipment: ProgramInput['equipment'], experience: Experienc
   return buildSession('Day 2', 'Strength', 'Heavy, controlled; rest fully', blocks, 60);
 }
 
-function reactiveDay(equipment: ProgramInput['equipment']): Session {
+function reactiveDay(): Session {
   return buildSession(
     'Day 3',
     'Reactive',
@@ -119,14 +116,15 @@ function armSwingDay(equipment: ProgramInput['equipment']): Session {
   );
 }
 
-function conditioningDay(): Session {
+function conditioningDay(experience: Experience): Session {
+  const sets = experience === 'novice' ? 4 : experience === 'advanced' ? 6 : 5;
   return buildSession(
     'Day 5',
     'Conditioning',
     'Maintain power while tired',
     [
-      block('Repeated hops', 6, '10 contacts', '90 s', 'Keep contact time short'),
-      block('Tempo runs', 6, '60–100 m', 'walk back', 'Controlled speed'),
+      block('Repeated hops', sets, '10 contacts', '90 s', 'Keep contact time short'),
+      block('Tempo runs', sets, '60–100 m', 'walk back', 'Controlled speed'),
       block('Jump circuit (submax)', 3, '5 each', '2 min', 'Stay springy, don\u2019t grind'),
     ],
     35,
@@ -140,31 +138,44 @@ const THEME_LABEL: Record<WeekTheme, string> = {
   deload: 'Deload',
 };
 
+type DayTemplate = 'power' | 'strength' | 'reactive' | 'arm-swing' | 'conditioning';
+
+const FILL_ORDER: DayTemplate[] = ['power', 'strength', 'reactive', 'arm-swing', 'conditioning'];
+
 function sessionFor(
   dayIndex: number,
   equipment: ProgramInput['equipment'],
   experience: Experience,
   deficitIds: string[],
+  days: number,
 ): Session {
   const has = (d: string) => deficitIds.includes(d);
-  const templates: (() => Session)[] = [];
+  const builders: Record<DayTemplate, () => Session> = {
+    power: () => powerDay(equipment, experience),
+    strength: () => strengthDay(equipment, experience),
+    reactive: () => reactiveDay(),
+    'arm-swing': () => armSwingDay(equipment),
+    conditioning: () => conditioningDay(experience),
+  };
 
-  if (has('reactive') || has('concentric')) templates.push(() => reactiveDay(equipment));
-  else templates.push(() => powerDay(equipment, experience));
+  // Primary focus day, then the core pair so tight weeks keep both, then the remaining focus and fill
+  // days; each day appears at most once and a week never exceeds the requested number of days.
+  const order: DayTemplate[] = [];
+  const add = (key: DayTemplate) => {
+    if (order.length < days && !order.includes(key)) order.push(key);
+  };
+  if (has('reactive')) add('reactive');
+  else if (has('concentric') || has('force')) add('strength');
+  else if (has('arm-swing') || has('approach')) add('arm-swing');
+  else if (has('conditioning')) add('conditioning');
+  else add('power');
+  add('power');
+  add('strength');
+  if (has('arm-swing') || has('approach')) add('arm-swing');
+  if (has('conditioning')) add('conditioning');
+  for (const key of FILL_ORDER) add(key);
 
-  if (has('concentric') || has('force')) templates.push(() => strengthDay(equipment, experience));
-  else if (has('reactive')) templates.push(() => reactiveDay(equipment));
-
-  if (has('arm-swing') || has('approach')) templates.push(() => armSwingDay(equipment));
-
-  if (has('conditioning')) templates.push(() => conditioningDay());
-
-  // Fill remaining days with the core power/strength pair.
-  if (templates.length < 2) templates.push(() => powerDay(equipment, experience));
-  if (templates.length < 3 && dayIndex === 2) templates.push(() => strengthDay(equipment, experience));
-
-  const idx = dayIndex % templates.length;
-  return templates[idx]();
+  return builders[order[dayIndex % order.length]]();
 }
 
 export function generateProgram(input: ProgramInput): Program {
@@ -192,7 +203,7 @@ export function generateProgram(input: ProgramInput): Program {
 
     const sessions: Session[] = [];
     for (let d = 0; d < days; d++) {
-      const s = sessionFor(d, input.equipment, input.experience, input.deficitIds);
+      const s = sessionFor(d, input.equipment, input.experience, input.deficitIds, days);
       const rpe =
         theme === 'accumulation'
           ? '6–7'

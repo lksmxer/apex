@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format, subDays } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from 'recharts';
-import { useStore } from '../lib/storage';
+import { useStore, todayISO, normalizeSets } from '../lib/storage';
 import { EXERCISES, CATEGORY_LABELS } from '../data/exercises';
 import type { ExerciseCategory } from '../data/exercises';
 import type { ExerciseBlock, Workout } from '../lib/types';
@@ -20,8 +20,6 @@ const parseNum = (s?: string): number | null => {
 const categoryOf = (name: string): ExerciseCategory =>
   EXERCISES.find((e) => e.name.toLowerCase() === name.toLowerCase())?.category ?? 'strength';
 
-const today = () => format(new Date(), 'yyyy-MM-dd');
-
 export default function GymTracker() {
   const navigate = useNavigate();
   const workouts = useStore((s) => s.workouts);
@@ -37,7 +35,7 @@ export default function GymTracker() {
 
   // logger
   const [title, setTitle] = useState('Today\'s session');
-  const [date, setDate] = useState(today());
+  const [date, setDate] = useState(todayISO());
   const [blocks, setBlocks] = useState<ExerciseBlock[]>([]);
   const [logSaved, setLogSaved] = useState(false);
 
@@ -82,7 +80,13 @@ export default function GymTracker() {
     const last = [...workouts].sort((a, b) => b.date.localeCompare(a.date))[0];
     if (last) {
       setTitle(last.title);
-      setBlocks(last.blocks.map((b) => ({ ...b, id: `nb-${Math.random().toString(36).slice(2, 8)}` })));
+      setBlocks(
+        last.blocks.map((b) => ({
+          ...b,
+          id: `nb-${Math.random().toString(36).slice(2, 8)}`,
+          sets: normalizeSets(b.sets),
+        })),
+      );
     }
   };
 
@@ -279,7 +283,18 @@ export default function GymTracker() {
                   <option key={ex.id} value={ex.name}>{ex.name}</option>
                 ))}
               </select>
-              <input value={b.sets ?? ''} onChange={(e) => updateBlock(b.id, { sets: Number(e.target.value) || undefined })} className="h-[46px] px-2 rounded-md border border-hairline type-body-sm" placeholder="Sets" inputMode="numeric" />
+              <input
+                value={b.sets ?? ''}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  updateBlock(b.id, {
+                    sets: Number.isFinite(n) && n >= 1 ? Math.min(100, Math.round(n)) : undefined,
+                  });
+                }}
+                className="h-[46px] px-2 rounded-md border border-hairline type-body-sm"
+                placeholder="Sets"
+                inputMode="numeric"
+              />
               <input value={b.reps ?? ''} onChange={(e) => updateBlock(b.id, { reps: e.target.value })} className="h-[46px] px-2 rounded-md border border-hairline type-body-sm" placeholder="Reps" />
               <input value={b.load ?? ''} onChange={(e) => updateBlock(b.id, { load: e.target.value })} className="h-[46px] px-2 rounded-md border border-hairline type-body-sm" placeholder="Load" />
               <input value={b.rpe ?? ''} onChange={(e) => updateBlock(b.id, { rpe: e.target.value })} className="h-[46px] px-2 rounded-md border border-hairline type-body-sm" placeholder="RPE" />
