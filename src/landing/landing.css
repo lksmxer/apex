@@ -82,29 +82,19 @@
 .apex-list li.is-on { background: rgb(218 250 156 / .08); box-shadow: inset 2px 0 0 var(--p-accent); }
 .apex-open { padding: 24px 28px 0; display: grid; gap: 20px; align-content: start; }
 .apex-open__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
-.apex-open__head h3 { margin: 2px 0 0; font: var(--display-weight) 38px/1 var(--font-display); letter-spacing: var(--display-tracking); }
+.apex-open__head h3 { margin: 2px 0 0; font: var(--display-weight) 30px/1.1 var(--font-display); letter-spacing: var(--display-tracking); }
 .apex-chip { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 99px; background: var(--p-accent); color: var(--p-accent-ink); font-size: 13px; font-weight: 500; white-space: nowrap; }
-.apex-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.apex-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .apex-metrics > div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--u-line); border-radius: 10px; background: rgb(255 255 255 / .02); }
 .apex-metrics span, .apex-metrics em { font-style: normal; font-size: 13px; color: var(--p-muted); }
 .apex-metrics b { font-weight: 500; font-size: 20px; font-variant-numeric: tabular-nums; }
 .apex-verdict { display: grid; gap: 6px; padding: 14px 16px; border-radius: 10px; background: rgb(218 250 156 / .07); border: 1px solid rgb(218 250 156 / .25); }
 .apex-verdict p { margin: 0; font-size: 16px; line-height: 1.5; }
-.apex-bars { display: grid; gap: 10px; }
-.apex-bars > div { display: grid; grid-template-columns: 110px minmax(0, 1fr) 92px; align-items: center; gap: 12px; font-size: 13px; }
-.apex-bars i { display: block; height: 8px; border-radius: 99px; background: linear-gradient(to right, var(--p-accent) var(--v), rgb(255 255 255 / .1) var(--v)); }
-.apex-bars b { font-weight: 400; color: var(--p-muted); text-align: right; }
-.apex-bars .is-low i { background: linear-gradient(to right, #f3c98b var(--v), rgb(255 255 255 / .1) var(--v)); }
 
 /* ---- features-2x2 ---- */
 #tests .panel { --p-h: 336px; }
 .feats .card h3 { margin: 0 0 var(--s-2); }
-#tests .stage > .at-rise { --fit-max: 400px; --ax: max(24px, 50% - 200px); --ay: 56px; }
-#tests .stage > .at-rise.fit:not(.to-edge) { --ay: 56px; }
-#tests .stage > .at-rise.fit:not(.to-edge) > .ui { --fit: 100%; }
-.feats .card:nth-child(2) .stage > .at-rise,
-.feats .card:nth-child(4) .stage > .at-rise { --ay: calc(100% - 180px); --ay-sm: calc(100% - 180px); }
-#tests .stage > .at-right { --ax: 32px; --ay: 56px; }
+#tests .stage > .at-rise { --fit-max: 400px; --ax: max(24px, 50% - 200px); --ay: 36px; }
 .feats { row-gap: var(--s-6); }
 
 /* ---- marquee row host (merged into #tests as its last row) ---- */
@@ -114,7 +104,7 @@
 .apex-report { width: min(520px, 100%); display: grid; gap: 16px; padding: 20px 22px; border-radius: 12px; background: var(--p-surface); border: 1px solid rgb(255 255 255 / .1); box-shadow: 0 24px 60px -30px rgb(0 0 0 / .8); color: var(--p-ink); font-size: 14px; }
 .frame--split .stage > .at-rise.to-edge { --w: 520px; --ax: max(24px, 50% - 260px); --ay: 48px; }
 .apex-report__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--p-muted); font-size: 13px; }
-.apex-report__main { margin: 0; font-size: 20px; line-height: 1.3; }
+.apex-report__main { margin: 0; font-size: 24px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; }
 .apex-report__main b { font-weight: 500; color: var(--p-accent); }
 .apex-report__foot { margin: 0; color: var(--p-muted); font-size: 14px; }
 .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
@@ -135,7 +125,6 @@ main .hero--centred .hero__lead { color: var(--p-ink); }
 .apex-verdict p, .apex-verdict__text { margin: 0; font-size: 16px; line-height: 1.5; }
 .facts li { padding-left: 0; }
 .facts li::before { display: none; }
-.apex-bars > div { grid-template-columns: minmax(72px, auto) minmax(0, 1fr) auto; gap: 8px 10px; }
 #tests .panel { --p-h: 336px; }
 @media (max-width: 1023px) { .feats .card { grid-column: 1 / -1; } }
 @media (max-width: 639px) { #tests .stage > .at-rise { --fit-max: 100%; --ax: 16px; } }
@@ -145,11 +134,63 @@ footer.footer--statement { --action: var(--p-accent); --action-ink: var(--p-acce
 .footer--statement .footer__lede { color: var(--p-inv-ink); }
 .inline-mark { display: inline-block; vertical-align: -3px; margin-right: 8px; color: var(--p-accent); }
 @media (max-width: 639px) { #tests .panel { --p-h: 172px; } }
-@media (max-width: 639px) {
-  .feats .card:nth-child(2) .stage > .at-rise,
-  .feats .card:nth-child(4) .stage > .at-rise { --ay: 18px; --ay-sm: 18px; }
-}
 #tests .card > p { margin-bottom: 0; }
-.apex-spark { display: block; width: 120px; height: 28px; margin-left: auto; }
 @media (min-width: 640px) and (max-width: 1279px) { #tests .panel { --p-h: 256px; } }
 button.ui-pause.loop-pause:focus-visible, button.loop-pause:focus-visible { outline: 2px solid #ffffff; outline-offset: 4px; box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #0f0f0f; }
+
+/* ---- truthful product pictures (same data as the app's demo athlete) ---- */
+.apex-report-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 20px; }
+.apex-report-grid__body { margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--p-ink); }
+.apex-drills { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; line-height: 1.45; color: var(--p-muted); }
+.apex-drills b { color: var(--p-ink); font-weight: 500; }
+.apex-foot { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--p-muted); }
+.apex-foot svg { flex: none; margin-top: 3px; }
+.apex-report__evidence { margin: 0; font-size: 15px; line-height: 1.5; }
+.apex-report__evidence b { font-weight: 500; color: var(--p-accent); }
+
+.apex-card { width: 100%; display: grid; gap: 12px; padding: 18px 20px; border-radius: 12px; background: var(--p-surface); border: 1px solid rgb(255 255 255 / .1); box-shadow: 0 24px 60px -30px rgb(0 0 0 / .8); color: var(--p-ink); font-size: 14px; line-height: 1.45; }
+.apex-card__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--p-muted); font-size: 13px; }
+.apex-card__title { margin: 0; font: var(--display-weight) 24px/1.15 var(--font-display); letter-spacing: var(--display-tracking); }
+.apex-card__title--sm { font-size: 18px; }
+.apex-card__text { margin: 0; font-size: 15px; line-height: 1.5; }
+.apex-card__note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--p-muted); }
+.apex-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.apex-tiles > div { display: grid; gap: 2px; padding: 2px 0; }
+.apex-tiles span { font-size: 12px; line-height: 1.3; color: var(--p-muted); }
+.apex-tiles b { font-weight: 500; font-size: 20px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.apex-tiles em { font-style: normal; font-size: 12px; line-height: 1.3; color: var(--p-muted); }
+.apex-card__row { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 10px; }
+.apex-card__label { font-size: 13px; color: var(--p-muted); }
+.apex-seg { display: flex; gap: 4px; }
+.apex-seg i { font-style: normal; height: 26px; padding: 0 9px; border-radius: 99px; display: inline-flex; align-items: center; white-space: nowrap; font-size: 12px; background: rgb(255 255 255 / .06); color: var(--p-muted); }
+.apex-seg i.is-on { background: var(--p-accent); color: var(--p-accent-ink); font-weight: 500; }
+
+@media (max-width: 639px) {
+  .apex-report-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #tests .stage > .at-rise { --ax: 14px; --ay: 12px; }
+  #tests .panel { --p-h: 138px; }
+  #tests .section-head { margin-bottom: 14px; }
+  .feats .card h3 { margin-bottom: 4px; }
+  .feats { row-gap: 10px; }
+  .apex-card--limiter .apex-card__text { font-size: 13px; line-height: 1.4; }
+  .apex-card__title { font-size: 20px; }
+  .apex-card__text { font-size: 14px; line-height: 1.4; }
+  .apex-card--limiter .apex-card__head, .apex-card--limiter .apex-card__note { display: none; }
+  .apex-card--program .apex-card__row:nth-child(1) { display: none; }
+  .apex-card--gym .apex-tiles > div:nth-child(n+3) { display: none; }
+  #questions .faq > .faq__item { padding: 11px 0; gap: 4px; }
+  #questions .faq > .faq__item h3 { font-size: 17px; line-height: 1.3; }
+  #questions .faq > .faq__item p { line-height: 1.45; }
+  #report .t-lead { font-size: 18px; line-height: 1.3; }
+  .apex-report { gap: 12px; padding: 16px 18px; }
+  footer.closing.footer--statement { padding-block: 36px 48px; }
+  footer.closing.footer--statement .footer__lede { display: none; }
+  #contact .closing__links > .grid { row-gap: 16px; }
+  #report { padding-top: 72px; }
+  .apex-card { padding: 12px 14px; gap: 8px; }
+  .apex-card__title--sm { font-size: 15px; }
+  .apex-tiles { gap: 8px; }
+  .apex-tiles b { font-size: 16px; }
+  .apex-card__row { grid-template-columns: 82px minmax(0, 1fr); gap: 8px; }
+  .apex-seg i { height: 22px; padding: 0 6px; font-size: 11px; }
+}
